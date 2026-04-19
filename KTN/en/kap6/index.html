@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 6 — The Link Layer and LANs</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../../en/" class="brand">TTM4100</a>
+    <a href="../../en/" class="nav-back">&larr; All chapters</a>
+  </div>
+</nav>
+<main data-chapter="Chapter 6: The Link Layer and LANs">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Chapter 6 · The Link Layer</div>
+  <h1>The Link Layer and <em>LANs</em></h1>
+  <p class="lede">The final leg of the journey down the protocol stack. Here we encounter the actual cables, frames, and addresses that ultimately carry bits from one machine to another.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Big Picture</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Sections</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test Yourself</a></li>
+  </ol>
+</div>
+</nav>
+
+<!-- ============================================ -->
+<!-- BIG PICTURE                                    -->
+<!-- ============================================ -->
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Overview</div>
+  <h2>The Big Picture</h2>
+  <p class="section-intro">
+    The link layer is the final leg — what actually gets bits from one machine to its neighbor over a physical link. Everything above (IP, TCP, HTTP) blindly trusts that this works.
+  </p>
+
+  <div class="callout callout-green">
+    <span class="label">Analogy — the postal system, the last meter</span>
+    <p>
+      If the network layer (IP) is like addressing a letter with a postal code for the right city, the link layer is the local mail carrier who knows every house on the street. <strong>MAC addresses</strong> are like the house number on a specific street — they only have local significance. When a packet arrives at your local network, IP has gotten it to the right "neighborhood" (subnet), but it is <em>Ethernet</em> and <em>ARP</em> that find the specific machine. It is "the last meter" of the delivery.
+    </p>
+  </div>
+
+  <div class="callout callout-blue">
+    <span class="label">Analogy — the busy office</span>
+    <p>
+      Imagine a busy office with one shared printer cable. Everyone wants to print at the same time. <strong>CSMA/CD</strong> is the rules they follow: listen before you send (<em>carrier sense</em>), don't send if someone else is sending (<em>collision avoidance</em>), and if two send simultaneously, both stop, wait a random time, and try again (<em>collision detection + exponential backoff</em>). Ethernet uses exactly this logic.
+    </p>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 700 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Local network: switch connected to four hosts with MAC addresses and an Ethernet frame">
+      <style>
+        .s-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 10px; fill: #6b6257; }
+        .s-ttl { font-family: 'IBM Plex Sans', sans-serif; font-size: 11px; font-weight: 600; fill: #1a1612; }
+        .s-mac { font-family: 'IBM Plex Mono', monospace; font-size: 9px; fill: #2d4a7a; }
+        .s-frm { font-family: 'IBM Plex Mono', monospace; font-size: 9px; fill: #fff; }
+        .s-note { font-family: 'IBM Plex Sans', sans-serif; font-size: 10px; fill: #6b6257; font-style: italic; }
+      </style>
+
+      <!-- Switch -->
+      <rect x="290" y="140" width="120" height="50" rx="8" fill="#2d4a7a" stroke="#1a1612" stroke-width="1.5"/>
+      <text x="350" y="170" text-anchor="middle" class="s-frm" style="font-size:13px">Switch</text>
+
+      <!-- Host A (top-left) -->
+      <rect x="60" y="30" width="100" height="50" rx="6" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="110" y="52" text-anchor="middle" class="s-ttl">Host A</text>
+      <text x="110" y="68" text-anchor="middle" class="s-mac">1A-2F-BB-76-09-AD</text>
+      <line x1="160" y1="55" x2="290" y2="155" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Host B (top-right) -->
+      <rect x="540" y="30" width="100" height="50" rx="6" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="590" y="52" text-anchor="middle" class="s-ttl">Host B</text>
+      <text x="590" y="68" text-anchor="middle" class="s-mac">3C-5A-B4-12-EE-01</text>
+      <line x1="540" y1="55" x2="410" y2="155" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Host C (bottom-left) -->
+      <rect x="60" y="260" width="100" height="50" rx="6" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="110" y="282" text-anchor="middle" class="s-ttl">Host C</text>
+      <text x="110" y="298" text-anchor="middle" class="s-mac">88-AA-01-C7-55-3F</text>
+      <line x1="160" y1="285" x2="290" y2="190" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Host D (bottom-right) -->
+      <rect x="540" y="260" width="100" height="50" rx="6" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="590" y="282" text-anchor="middle" class="s-ttl">Host D</text>
+      <text x="590" y="298" text-anchor="middle" class="s-mac">D4-BE-D9-FF-42-10</text>
+      <line x1="540" y1="285" x2="410" y2="190" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Ethernet frame traveling A → B -->
+      <rect x="200" y="95" width="180" height="28" rx="4" fill="#b04428" stroke="#8a2a18" stroke-width="1"/>
+      <text x="210" y="113" class="s-frm">dst: 3C-5A-B4-12-EE-01</text>
+      <text x="210" y="85" class="s-lbl">Ethernet frame from A → B</text>
+      <!-- Arrow showing direction -->
+      <polygon points="385,109 395,104 395,114" fill="#b04428"/>
+
+      <!-- Switch table annotation -->
+      <rect x="430" y="140" width="160" height="68" rx="5" fill="#f4f1ea" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="440" y="157" class="s-ttl">Switch table</text>
+      <text x="440" y="172" class="s-lbl">MAC              Port</text>
+      <text x="440" y="184" class="s-mac">1A-2F-BB-..  → 1</text>
+      <text x="440" y="196" class="s-mac">3C-5A-B4-..  → 2</text>
+      <line x1="410" y1="165" x2="430" y2="165" stroke="#c9c0ae" stroke-width="1" stroke-dasharray="4"/>
+
+      <!-- Learning label -->
+      <text x="350" y="230" text-anchor="middle" class="s-note">The switch learns MAC → port by</text>
+      <text x="350" y="243" text-anchor="middle" class="s-note">observing the source address on incoming frames</text>
+    </svg>
+    <figcaption>A local network with a switch and four hosts. The switch forwards the frame from A to B based on its self-learned table of MAC addresses and ports.</figcaption>
+  </figure>
+
+  <div class="callout">
+    <span class="label">In practice — right in front of you</span>
+    <p>
+      When your laptop sends a packet to the router at home, it uses Ethernet (via WiFi or cable). It needs the router's MAC address — and uses ARP to find it. The laptop sends a broadcast: "Who has IP 192.168.1.1?" The router replies with its MAC address. All of this happens automatically, without you noticing, every time you open a web page.
+    </p>
+  </div>
+</div>
+</section>
+
+<!-- ============================================ -->
+<!-- SUBPAGES                                       -->
+<!-- ============================================ -->
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Sections</div>
+  <h2>Explore the <em>chapter</em></h2>
+  <div class="subpage-list">
+    <a href="grunnleggende-tilgang.html" class="subpage-card">
+      <span class="sp-icon">6a</span>
+      <div class="sp-info"><div class="sp-title">Fundamentals and Media Access</div><div class="sp-desc">Link layer services, error detection, CRC, and access protocols</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="ethernet-svitsjer.html" class="subpage-card">
+      <span class="sp-icon">6b</span>
+      <div class="sp-info"><div class="sp-title">Ethernet, Switches, and ARP</div><div class="sp-desc">MAC addresses, ARP, the Ethernet frame, switches, and a day in the life of a web request</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<!-- ============================================ -->
+<!-- QUIZ                                           -->
+<!-- ============================================ -->
+<section id="quiz">
+<div class="container">
+  <h2>Test yourself</h2>
+  <p class="section-intro">Check whether you have understood the most important concepts from this chapter.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 1 · Easy</div>
+    <div class="q-text">Which statement best describes link-layer framing?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The link layer encapsulates network-layer packets into frames with local address and control fields.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 2 · Medium</div>
+    <div class="q-text">In practice, which statement about medium access on a shared channel is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">MAC protocols determine who may transmit when multiple nodes share the medium.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 3 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of CRC error detection is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">CRC detects single-bit and many burst errors with high probability.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 4 · Medium</div>
+    <div class="q-text">In practice, which statement about MAC addresses is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">MAC addresses are 48-bit identifiers used for local link delivery.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 5 · Easy</div>
+    <div class="q-text">Which statement best describes an ARP request?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">An ARP request is broadcast when the sender lacks the destination MAC address.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 6 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of a switch learning table is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A switch learns source-MAC-to-port mappings by observing incoming frames.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 7 · Medium</div>
+    <div class="q-text">In practice, which statement about flooding for unknown destinations is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">When destination MAC is unknown, the switch floods the frame out all other ports.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 8 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of a hub versus a switch is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A hub repeats signals to all ports, while a switch forwards selectively.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 9 · Easy</div>
+    <div class="q-text">Which statement best describes collision domains?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Switches split collision domains per port, increasing effective capacity.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 10 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of CSMA/CD is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">CSMA/CD senses before transmit, detects collisions, stops, and retries later.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 11 · Medium</div>
+    <div class="q-text">In practice, which statement about the jam signal on Ethernet collision is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The jam signal informs other nodes of the collision so all transmitters abort.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 12 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of binary exponential backoff is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">After each collision, waiting time is chosen from a growing random window to spread retries.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 13 · Easy</div>
+    <div class="q-text">Which statement best describes the minimum Ethernet frame size?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A 64-byte minimum ensures collisions can be detected before a frame finishes transmission.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 14 · Medium</div>
+    <div class="q-text">In practice, which statement about full-duplex Ethernet is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">In full-duplex point-to-point Ethernet, collisions do not occur, so CSMA/CD is unnecessary.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 15 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of VLANs is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">VLANs divide one physical switched network into multiple logical broadcast domains.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 16 · Medium</div>
+    <div class="q-text">In practice, which statement about why WiFi uses CSMA/CA is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">WiFi cannot reliably detect collisions while transmitting and therefore tries to avoid them.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 17 · Easy</div>
+    <div class="q-text">Which statement best describes 802.11 link-layer ACKs?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">WiFi uses link-layer ACKs and retransmissions to handle higher radio error rates.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 18 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of slotted ALOHA efficiency is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Maximum throughput fraction for slotted ALOHA is 1/e under ideal assumptions.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 19 · Medium</div>
+    <div class="q-text">In practice, which statement about pure ALOHA efficiency is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Pure ALOHA has lower maximum efficiency (1/2e) than slotted ALOHA.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 20 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the broadcast MAC address is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">ff:ff:ff:ff:ff:ff means the frame should be delivered to all nodes on the local link.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 21 · Medium</div>
+    <div class="q-text">In practice, which statement about switch table aging is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Learned MAC entries age out after inactivity to handle topology changes.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 22 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of Spanning Tree in Ethernet is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Spanning Tree logically blocks selected links to prevent layer-2 loops.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 23 · Easy</div>
+    <div class="q-text">Which statement best describes Ethernet frame fields?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">An Ethernet frame includes destination, source, type/length, payload, and FCS.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 24 · Medium</div>
+    <div class="q-text">In practice, which statement about Ethernet MTU is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Standard Ethernet MTU is typically 1500 bytes of IP payload before fragmentation is considered.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 25 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of local retransmission at the link layer is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Link-layer retransmissions can hide some losses from transport and improve perceived performance.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer><div class="container"><div class="ornament">&#10043; &#10043; &#10043;</div><p>NTNU · TTM4100 · Spring 2026</p></div></footer>
+<script src="../../quiz.js"></script>
+<script src="../../chat-widget.js"></script>
+<script src="../../lang-switch.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

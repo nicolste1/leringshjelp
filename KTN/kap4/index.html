@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 4 — Nettverkslaget: Dataplanet</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+<main data-chapter="Kapittel 4: Nettverkslaget – Dataplanet">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Kapittel 4 &middot; Nettverkslaget</div>
+  <h1>Nettverks<em>laget</em></h1>
+  <p class="lede">Hvordan en pakke faktisk finner veien fra maskinen din til en server p&aring; andre siden av jorden &mdash; og alt som skjer inni routerne underveis.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Deler</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+  </ol>
+</div>
+</nav>
+
+<!-- ============ BIG PICTURE ============ -->
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Overblikk</div>
+  <h2>Det store <em>bildet</em></h2>
+  <p class="section-intro">Nettverkslagets dataplan handler om &eacute;n ting: n&aring;r en pakke lander p&aring; en router, hvordan finner den riktig utgang &mdash; p&aring; nanosekunder?</p>
+
+  <p class="dropcap">Tenk p&aring; Internett som et enormt motorveisystem. Hver router er et veikryss, og forwarding-tabellen er veiskiltene. N&aring;r en pakke ankommer en router, leser den destinasjons-IP-en (som &aring; lese et veiskilt), sl&aring;r opp i forwarding-tabellen (som &aring; se p&aring; retningsskiltene), og sender pakken ut riktig port (tar riktig avkj&oslash;ring). IP-adresser fungerer som postnumre &mdash; CIDR-prefikset forteller deg regionen, og vertsdelen er det spesifikke huset.</p>
+
+  <figure>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 700 320" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="ov-arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L9,3 z" fill="var(--rust)"/>
+          </marker>
+          <marker id="ov-arr-g" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L9,3 z" fill="var(--green)"/>
+          </marker>
+        </defs>
+
+        <!-- Input ports -->
+        <rect x="30" y="70" width="100" height="30" fill="var(--paper-dark)" stroke="var(--blue)" stroke-width="1.5" rx="3"/>
+        <text x="80" y="89" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="var(--blue)">Innport 0</text>
+        <rect x="30" y="115" width="100" height="30" fill="var(--paper-dark)" stroke="var(--blue)" stroke-width="1.5" rx="3"/>
+        <text x="80" y="134" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="var(--blue)">Innport 1</text>
+        <rect x="30" y="160" width="100" height="30" fill="var(--paper-dark)" stroke="var(--blue)" stroke-width="1.5" rx="3"/>
+        <text x="80" y="179" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="var(--blue)">Innport 2</text>
+
+        <!-- Switching fabric -->
+        <rect x="230" y="55" width="220" height="160" fill="var(--paper-dark)" stroke="var(--rust)" stroke-width="2" rx="6"/>
+        <text x="340" y="82" text-anchor="middle" font-family="IBM Plex Sans" font-size="14" font-weight="600" fill="var(--rust)">Switching Fabric</text>
+
+        <!-- Forwarding table inside fabric -->
+        <rect x="258" y="96" width="164" height="100" fill="var(--paper)" stroke="var(--line)" stroke-width="1" rx="3"/>
+        <text x="340" y="114" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--ink-faded)">FORWARDING-TABELL</text>
+        <line x1="264" y1="120" x2="416" y2="120" stroke="var(--line)" stroke-width="0.5"/>
+        <text x="268" y="136" font-family="IBM Plex Mono" font-size="9" fill="var(--ink-soft)">200.23.16.0/21</text>
+        <text x="395" y="136" font-family="IBM Plex Mono" font-size="9" fill="var(--green)">&rarr; 0</text>
+        <text x="268" y="152" font-family="IBM Plex Mono" font-size="9" fill="var(--ink-soft)">200.23.18.0/23</text>
+        <text x="395" y="152" font-family="IBM Plex Mono" font-size="9" fill="var(--rust)">&rarr; 1</text>
+        <text x="268" y="168" font-family="IBM Plex Mono" font-size="9" fill="var(--ink-soft)">0.0.0.0/0</text>
+        <text x="395" y="168" font-family="IBM Plex Mono" font-size="9" fill="var(--blue)">&rarr; 2</text>
+        <text x="268" y="184" font-family="IBM Plex Mono" font-size="9" fill="var(--ink-faded)">(default)</text>
+
+        <!-- Output ports -->
+        <rect x="550" y="70" width="110" height="30" fill="var(--paper-dark)" stroke="var(--green)" stroke-width="1.5" rx="3"/>
+        <text x="605" y="89" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="var(--green)">Utport 0</text>
+        <rect x="550" y="115" width="110" height="30" fill="var(--paper-dark)" stroke="var(--green)" stroke-width="1.5" rx="3"/>
+        <text x="605" y="134" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="var(--green)">Utport 1</text>
+        <rect x="550" y="160" width="110" height="30" fill="var(--paper-dark)" stroke="var(--green)" stroke-width="1.5" rx="3"/>
+        <text x="605" y="179" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="var(--green)">Utport 2</text>
+
+        <!-- Connections: input to fabric -->
+        <line x1="130" y1="85" x2="230" y2="100" stroke="var(--ink-soft)" stroke-width="1.2"/>
+        <line x1="130" y1="130" x2="230" y2="135" stroke="var(--ink-soft)" stroke-width="1.2"/>
+        <line x1="130" y1="175" x2="230" y2="170" stroke="var(--ink-soft)" stroke-width="1.2"/>
+
+        <!-- Connections: fabric to output -->
+        <line x1="450" y1="100" x2="550" y2="85" stroke="var(--ink-soft)" stroke-width="1.2"/>
+        <line x1="450" y1="135" x2="550" y2="130" stroke="var(--ink-soft)" stroke-width="1.2"/>
+        <line x1="450" y1="170" x2="550" y2="175" stroke="var(--ink-soft)" stroke-width="1.2"/>
+
+        <!-- Animated packet path -->
+        <rect x="5" y="120" width="22" height="16" fill="var(--rust)" opacity="0.8" rx="2"/>
+        <text x="16" y="131" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#fff">PKT</text>
+        <line x1="27" y1="128" x2="30" y2="130" stroke="var(--rust)" stroke-width="1.5" marker-end="url(#ov-arr)"/>
+
+        <!-- Steps annotation -->
+        <text x="80" y="50" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--blue)" letter-spacing="1">&#10102; MOTTA</text>
+        <text x="340" y="42" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--rust)" letter-spacing="1">&#10103; SL&Aring; OPP</text>
+        <text x="605" y="50" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--green)" letter-spacing="1">&#10104; SEND VIDERE</text>
+
+        <!-- Packet exiting on port 1 -->
+        <rect x="663" y="120" width="22" height="16" fill="var(--green)" opacity="0.8" rx="2"/>
+        <text x="674" y="131" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="#fff">PKT</text>
+        <line x1="660" y1="130" x2="663" y2="128" stroke="var(--green)" stroke-width="1.5"/>
+
+        <!-- Bottom labels -->
+        <text x="340" y="248" text-anchor="middle" font-family="Newsreader" font-size="13" font-style="italic" fill="var(--ink-soft)">Pakken ankommer &rarr; destinasjons-IP matches mot tabellen &rarr; sendes ut riktig port</text>
+        <text x="340" y="270" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="var(--ink-faded)">Hele prosessen: nanosekunder</text>
+      </svg>
+    </div>
+    <figcaption>En forenklet router: innporter mottar pakker, switching fabric matcher destinasjons-IP mot forwarding-tabellen og sender pakken ut riktig utport.</figcaption>
+  </figure>
+
+  <div class="callout callout-blue">
+    <span class="label">&#9733; Et ekte eksempel</span>
+    <p>N&aring;r pakken din reiser fra Trondheim til en Netflix-server i Amsterdam, passerer den kanskje 12 rutere. P&aring; <em>hver</em> ruter skjer det samme: les destinasjons-IP, sl&aring; opp i tabellen, send pakken videre. Hele prosessen tar nanosekunder. Det som gj&oslash;r dette mulig er at nettverkslagets dataplan er ekstremt enkelt &mdash; match en adresse, velg en port, ferdig. All kompleksiteten (rutingalgoritmer, BGP, OSPF) lever i kontrollplanet, som kj&oslash;rer i bakgrunnen.</p>
+  </div>
+
+  <p>I dette kapittelet ser vi p&aring; <strong>hva som skjer inni routeren</strong>: arkitekturen med innporter, switching fabric og utporter; <strong>longest prefix match</strong> for &aring; velge riktig rute; k&oslash;er og scheduling n&aring;r det er kork; og s&aring; <strong>IP-protokollen</strong> selv &mdash; datagramformatet, CIDR-adressering, DHCP, NAT og IPv6.</p>
+</div>
+</section>
+
+<!-- ============ SUBPAGES ============ -->
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Deler</div>
+  <h2>Utforsk <em>kapittelet</em></h2>
+  <div class="subpage-list">
+    <a href="rutere-videresending.html" class="subpage-card">
+      <span class="sp-icon">4a</span>
+      <div class="sp-info"><div class="sp-title">Rutere og videresending</div><div class="sp-desc">Dataplanet vs. kontrollplanet, ruterarkitektur, longest prefix match og k&oslash;er</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="ip-adressering.html" class="subpage-card">
+      <span class="sp-icon">4b</span>
+      <div class="sp-info"><div class="sp-title">IP og adressering</div><div class="sp-desc">IP-datagrammer, CIDR, DHCP, NAT, IPv6 og Internetts arkitekturprinsipper</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz">
+<div class="container">
+  <h2>Test deg selv</h2>
+  <p class="section-intro">Sjekk om du har forstått de viktigste konseptene fra dette kapittelet.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 1 · Lett</div>
+    <div class="q-text">Hva er forwarding i dataplanet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Forwarding er den raske per-pakke-operasjonen som sender en pakke til riktig utport.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 2 · Middels</div>
+    <div class="q-text">Forklar longest-prefix matching.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Når flere ruter matcher, velges den med lengst og mest spesifikt prefiks.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 3 · Vanskelig</div>
+    <div class="q-text">Hva er CIDR, og hvordan noteres adresser?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">CIDR skriver nett med adresse/prefikslengde og muliggjør fleksibel adresseallokering.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 4 · Middels</div>
+    <div class="q-text">Hva er en default-rute?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Default-ruten brukes når ingen mer spesifikk oppføring matcher destinasjonsadressen.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 5 · Lett</div>
+    <div class="q-text">Hva er en subnettmaske?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Subnettmasken skiller nettverksdel fra hostdel i en IPv4-adresse.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 6 · Vanskelig</div>
+    <div class="q-text">Hva skjer når en vert sender pakker til et annet subnett?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Verten sender rammen til default gateway når målet ligger utenfor eget subnett.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 7 · Middels</div>
+    <div class="q-text">Hva gjør ARP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">ARP (Address Resolution Protocol) oversetter en IP-adresse til MAC-adresse på samme lenke. Avsender broadcaster en ARP Request («Hvem har IP x.x.x.x?»), og verten med den adressen svarer med sin MAC. Svaret lagres i ARP-cachen for fremtidig gjenbruk.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 8 · Vanskelig</div>
+    <div class="q-text">Forklar DHCP DORA-sekvensen.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">DHCP DORA: klienten broadcaster Discover, serveren svarer med Offer (inkl. tilbudt IP-adresse, subnettmaske, gateway, DNS), klienten velger tilbudet med Request, og serveren bekrefter med Ack. Prosessen automatiserer fullstendig tildeling av nettverkskonfigurasjon.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 9 · Lett</div>
+    <div class="q-text">Hva er NAT med portoversettelse?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">NAT mapper mange interne adresser til én offentlig adresse ved hjelp av portnumre.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 10 · Vanskelig</div>
+    <div class="q-text">Hva er private IPv4-adresser, og hvordan brukes de?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Private adresser er ikke globalt rutbare og brukes bak NAT i lokale nett.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 11 · Middels</div>
+    <div class="q-text">Hva er TTL-feltet i IPv4?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">TTL reduseres per hopp for å hindre at pakker sirkulerer uendelig ved rutingfeil.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 12 · Vanskelig</div>
+    <div class="q-text">Hvorfor må IPv4-headerchecksum oppdateres i hver ruter?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">IPv4-headerchecksum må oppdateres i hver ruter fordi headerfelter som TTL endres.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 13 · Lett</div>
+    <div class="q-text">Hva er IP-fragmentering?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Hvis et datagram er større enn linkens MTU og DF=0, kan det fragmenteres i flere biter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 14 · Middels</div>
+    <div class="q-text">Hva skjer hvis DF-biten er satt og pakken er for stor for lenken?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Med DF=1 droppes for store pakker, og avsender må normalt redusere pakkestørrelse.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 15 · Vanskelig</div>
+    <div class="q-text">Hva kjennetegner IPv6 sin faste basisheader?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">IPv6 bruker en fast 40-byte basisheader som forenkler rask forwarding.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 16 · Middels</div>
+    <div class="q-text">Hvorfor fjernet IPv6 headerchecksum?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">IPv6 fjernet headerchecksum for å redusere arbeid per hopp siden andre lag allerede har feilkontroll.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 17 · Lett</div>
+    <div class="q-text">Hva er utgående kø i en ruter?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Når utgående lenke er fullbooket, bygges kø; ved full buffer må pakker droppes.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 18 · Vanskelig</div>
+    <div class="q-text">Hvordan gjøres oppslag i forwarding-tabellen?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Ruteren gjør prefiksoppslag på destinasjonsadresse for å velge riktig neste hopp.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 19 · Middels</div>
+    <div class="q-text">Hva er switching fabric i en ruter?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Switching fabric flytter pakker fra valgt inngangsport til valgt utgangsport internt i ruteren.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 20 · Vanskelig</div>
+    <div class="q-text">Hva er ruteaggregering?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Aggregering slår sammen prefikser for å redusere tabellstørrelse og kontrollplane-belastning.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 21 · Middels</div>
+    <div class="q-text">Hva betyr best-effort i IP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">IP lover ikke levering, rekkefølge eller båndbreddegaranti; det håndteres i endesystemene.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 22 · Vanskelig</div>
+    <div class="q-text">Hvordan endres MAC-adresser hop-for-hop gjennom et nettverk?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">MAC-adresser er kun gyldige på én lenke. For hvert hopp erstatter ruteren kilde-MAC med sin egen utport-MAC og destinasjons-MAC med neste hopps MAC (funnet via ARP). IP-kilde og -destinasjon forblir uendret hele veien (bortsett fra ved NAT).</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 23 · Lett</div>
+    <div class="q-text">Hva er utfordringen med NAT og innkommende forbindelser?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">NAT skjuler interne verter og krever port forwarding eller lignende for å nå interne tjenester utenfra.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 24 · Middels</div>
+    <div class="q-text">Hvorfor er CIDR og variabel subnetting nyttig?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">CIDR gjør det mulig å tilpasse subnettstørrelse etter faktisk behov i stedet for faste klasser.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 25 · Vanskelig</div>
+    <div class="q-text">Når er default-rute en god strategi?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Små nett bruker ofte default-rute for å sende ukjent trafikk mot en upstream-ruter.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU &middot; TTM4100 &middot; V&aring;r 2026</p>
+  </div>
+</footer>
+<script src="../quiz.js"></script>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

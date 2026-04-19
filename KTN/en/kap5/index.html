@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 5 — The Network Layer: The Control Plane</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../../en/" class="brand">TTM4100</a>
+    <a href="../../en/" class="nav-back">&larr; All chapters</a>
+  </div>
+</nav>
+<main data-chapter="Chapter 5: The Network Layer – The Control Plane">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Chapter 5 · The Network Layer</div>
+  <h1>The Network Layer:<br><em>The Control Plane</em></h1>
+  <p class="lede">In chapter 4 we saw how a single router moves packets from input to output — the data plane. But who decides <em>which</em> output is correct? That is the control plane's job: to ensure that thousands of routers agree on the path, so that your packet actually arrives.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Overview</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Parts</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test yourself</a></li>
+  </ol>
+</div>
+</nav>
+
+<!-- ============ BIG PICTURE ============ -->
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Overview</div>
+  <h2>The GPS inside the network</h2>
+  <p class="section-intro">The control plane is the invisible brain that computes the route — before the data plane lifts a single packet.</p>
+
+  <p>Think of it this way: you are sitting in a car and need to get from Trondheim to Bergen. The <strong>data plane</strong> is the car itself — the steering wheel, the pedals, the engine that physically moves you along the road. But the car alone is useless without a plan for <em>which</em> road to take. The <strong>control plane</strong> is the GPS. It gathers maps of all the roads, computes the best route, and tells the car at each intersection: "turn left here." Without the GPS, the car would just idle at every intersection, not knowing which direction to go.</p>
+
+  <p>In a real network, this is even more impressive. There is not just one GPS sitting on top and controlling everything. In the traditional Internet, <em>every single router runs its own GPS computation</em>. They talk to their neighboring routers, exchange information about which destinations they can reach and what it costs, and gradually — through routing algorithms — all agree on a consistent forwarding table. The alternative is SDN (Software Defined Networking), where one central controller acts as a super-GPS that computes the route for everyone and pushes the tables down to the routers.</p>
+
+  <div class="callout callout-blue">
+    <p>When you send a message on Snapchat, it may need to pass through 15 routers. The control plane is what ensures that <strong>all</strong> of these routers agree on the path — before your message even leaves your phone. If just one router disagrees, the packet can end up in a loop, disappear, or take a detour via Tokyo.</p>
+  </div>
+
+  <p>But what happens when something goes wrong along the way — a router crashes, a link goes down, or a packet wanders in circles? Then the network needs a signaling language to report the problem. That is where <strong>ICMP</strong> (Internet Control Message Protocol) comes in: a small, humble protocol that lets routers and hosts shout "error!" or "are you there?" to each other. It is also the engine behind tools like <code>ping</code> and <code>traceroute</code> — the tools you use to troubleshoot networks in the real world.</p>
+
+  <figure>
+    <svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d4a7a"/>
+        </marker>
+        <marker id="arrowRust" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#b04428"/>
+        </marker>
+        <marker id="arrowInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1612"/>
+        </marker>
+      </defs>
+
+      <!-- Background regions -->
+      <rect x="30" y="20" width="660" height="120" rx="6" fill="#f4f1ea" stroke="#2d4a7a" stroke-width="1.5" stroke-dasharray="6,3"/>
+      <rect x="30" y="190" width="660" height="120" rx="6" fill="#f4f1ea" stroke="#b04428" stroke-width="1.5" stroke-dasharray="6,3"/>
+
+      <!-- Region labels -->
+      <text x="60" y="46" font-family="IBM Plex Sans" font-size="11" fill="#2d4a7a" font-weight="600" letter-spacing="1.5">CONTROL PLANE</text>
+      <text x="60" y="216" font-family="IBM Plex Sans" font-size="11" fill="#b04428" font-weight="600" letter-spacing="1.5">DATA PLANE</text>
+
+      <!-- Control plane routing agents (inside routers, but shown "above") -->
+      <rect x="100" y="60" width="90" height="55" rx="4" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="1.5"/>
+      <text x="145" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Routing R1</text>
+      <text x="145" y="100" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">algorithm</text>
+
+      <rect x="265" y="60" width="90" height="55" rx="4" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="1.5"/>
+      <text x="310" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Routing R2</text>
+      <text x="310" y="100" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">algorithm</text>
+
+      <rect x="430" y="60" width="90" height="55" rx="4" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="1.5"/>
+      <text x="475" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Routing R3</text>
+      <text x="475" y="100" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">algorithm</text>
+
+      <rect x="595" y="60" width="90" height="55" rx="4" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="1.5"/>
+      <text x="640" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Routing R4</text>
+      <text x="640" y="100" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">algorithm</text>
+
+      <!-- Control plane exchange arrows -->
+      <line x1="190" y1="80" x2="265" y2="80" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+      <line x1="265" y1="92" x2="190" y2="92" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+
+      <line x1="355" y1="80" x2="430" y2="80" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+      <line x1="430" y1="92" x2="355" y2="92" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+
+      <line x1="520" y1="80" x2="595" y2="80" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+      <line x1="595" y1="92" x2="520" y2="92" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+
+      <!-- Exchange label -->
+      <text x="360" y="50" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#2d4a7a" font-style="italic">exchanges routing info</text>
+
+      <!-- Vertical arrows: control → data -->
+      <line x1="145" y1="115" x2="145" y2="195" stroke="#3d6b3a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowInk)"/>
+      <line x1="310" y1="115" x2="310" y2="195" stroke="#3d6b3a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowInk)"/>
+      <line x1="475" y1="115" x2="475" y2="195" stroke="#3d6b3a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowInk)"/>
+      <line x1="640" y1="115" x2="640" y2="195" stroke="#3d6b3a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowInk)"/>
+
+      <!-- Middle label -->
+      <text x="360" y="163" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#3d6b3a" font-style="italic">populates forwarding table</text>
+
+      <!-- Data plane forwarding boxes -->
+      <rect x="100" y="215" width="90" height="50" rx="4" fill="#e8e3d6" stroke="#b04428" stroke-width="1.5"/>
+      <text x="145" y="237" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">R1</text>
+      <text x="145" y="254" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">forwarding</text>
+
+      <rect x="265" y="215" width="90" height="50" rx="4" fill="#e8e3d6" stroke="#b04428" stroke-width="1.5"/>
+      <text x="310" y="237" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">R2</text>
+      <text x="310" y="254" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">forwarding</text>
+
+      <rect x="430" y="215" width="90" height="50" rx="4" fill="#e8e3d6" stroke="#b04428" stroke-width="1.5"/>
+      <text x="475" y="237" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">R3</text>
+      <text x="475" y="254" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">forwarding</text>
+
+      <rect x="595" y="215" width="90" height="50" rx="4" fill="#e8e3d6" stroke="#b04428" stroke-width="1.5"/>
+      <text x="640" y="237" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">R4</text>
+      <text x="640" y="254" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">forwarding</text>
+
+      <!-- Data plane packet flow -->
+      <line x1="190" y1="240" x2="265" y2="240" stroke="#b04428" stroke-width="1.8" marker-end="url(#arrowRust)"/>
+      <line x1="355" y1="240" x2="430" y2="240" stroke="#b04428" stroke-width="1.8" marker-end="url(#arrowRust)"/>
+      <line x1="520" y1="240" x2="595" y2="240" stroke="#b04428" stroke-width="1.8" marker-end="url(#arrowRust)"/>
+
+      <!-- Packet -->
+      <rect x="42" y="230" width="50" height="20" rx="2" fill="#c68a1f" stroke="#1a1612" stroke-width="1.2"/>
+      <text x="67" y="244" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#1a1612">packet</text>
+      <line x1="92" y1="240" x2="100" y2="240" stroke="#1a1612" stroke-width="1.5" marker-end="url(#arrowInk)"/>
+
+      <!-- Packet flow label -->
+      <text x="360" y="290" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#b04428" font-style="italic">packets are moved hop by hop</text>
+
+      <!-- Bottom summary -->
+      <text x="360" y="330" text-anchor="middle" font-family="Newsreader" font-size="13" fill="#1a1612">The control plane computes the path — the data plane executes it.</text>
+    </svg>
+    <figcaption>Four routers connected together. At the top, the control plane exchanges routing information between routers. The result is filled down into the forwarding tables in the data plane (bottom), which then moves packets hop by hop from source to destination.</figcaption>
+  </figure>
+
+  <p>The interplay between the two planes is the core of everything we cover in this chapter. The control plane can be organized in two ways: <em>per-router control</em>, where each router independently runs its own routing algorithm (how the Internet works today), or <em>centralized control</em> (SDN), where one controller computes everything and pushes the tables out. In addition, ICMP gives the network a signaling language for error messages — and gives us tools like <code>traceroute</code> to see exactly which path the packets take.</p>
+</div>
+</section>
+
+<!-- ============ SUBPAGE LIST ============ -->
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Parts</div>
+  <h2>Explore the <em>chapter</em></h2>
+  <div class="subpage-list">
+    <a href="innhold.html" class="subpage-card">
+      <span class="sp-icon">5</span>
+      <div class="sp-info">
+        <div class="sp-title">The Control Plane</div>
+        <div class="sp-desc">Control vs. data plane, routing algorithms, per-router vs. SDN, and ICMP</div>
+      </div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz">
+<div class="container">
+  <h2>Test yourself</h2>
+  <p class="section-intro">Check whether you have understood the most important concepts from this chapter.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 1 · Easy</div>
+    <div class="q-text">Which statement best describes what the control plane does?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The control plane computes routes and populates forwarding tables used by the data plane.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 2 · Medium</div>
+    <div class="q-text">In practice, which statement about the link-state principle is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">In link-state, routers know the full topology and compute shortest paths locally.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 3 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of Dijkstra in routing is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Dijkstra builds a shortest-path tree from one source given known link costs.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 4 · Medium</div>
+    <div class="q-text">In practice, which statement about the distance-vector principle is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Distance-vector exchanges cost estimates neighbor-to-neighbor and updates iteratively.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 5 · Easy</div>
+    <div class="q-text">Which statement best describes Bellman-Ford in DV?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Bellman-Ford updates best routes by minimizing over neighbors&#x27; advertised costs.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 6 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the count-to-infinity problem is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">In DV, incorrect reachability info can persist and metrics can climb gradually.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 7 · Medium</div>
+    <div class="q-text">In practice, which statement about poison reverse is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Poison reverse advertises infinity back to the neighbor that supplied a route to mitigate simple loops.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 8 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of convergence in routing protocols is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Fast, stable convergence reduces periods of loss, loops, and suboptimal routing.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 9 · Easy</div>
+    <div class="q-text">Which statement best describes OSPF?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">OSPF is a link-state IGP using cost metrics and LSA flooding.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 10 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of RIP is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">RIP is a simple distance-vector protocol using hop count as metric.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 11 · Medium</div>
+    <div class="q-text">In practice, which statement about BGP as the inter-AS protocol is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">BGP advertises AS paths and policy attributes between autonomous systems.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 12 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of policy in BGP is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">BGP often selects routes by business policy and economics, not only shortest path.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 13 · Easy</div>
+    <div class="q-text">Which statement best describes eBGP versus iBGP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">eBGP runs between ASes, while iBGP distributes external routes inside an AS.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 14 · Medium</div>
+    <div class="q-text">In practice, which statement about an SDN controller is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">In SDN, control logic moves to a logically centralized controller that programs network devices.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 15 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of match-action tables is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Match-action rules determine packet handling based on header fields.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 16 · Medium</div>
+    <div class="q-text">In practice, which statement about an OpenFlow-like southbound API is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A southbound interface lets the controller install and update rules in switches/routers.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 17 · Easy</div>
+    <div class="q-text">Which statement best describes data plane versus control plane?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The data plane forwards packets, while the control plane computes the rules it follows.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 18 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of ping and ICMP echo is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Ping tests reachability by sending ICMP echo requests and timing echo replies.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 19 · Medium</div>
+    <div class="q-text">In practice, which statement about traceroute and TTL is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Traceroute uses increasing TTL values to elicit replies from each hop along the path.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 20 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of flooding of link-state advertisements is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Flooding distributes topology changes quickly so all routers can recompute consistently.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 21 · Medium</div>
+    <div class="q-text">In practice, which statement about LSA sequence numbers is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Sequence numbers and age prevent stale link-state messages from overriding fresh ones.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 22 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of hierarchical routing is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Hierarchy improves control-plane scalability by dividing networks into administrative regions.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 23 · Easy</div>
+    <div class="q-text">Which statement best describes hot-potato routing?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">An AS often exits traffic at the nearest egress to minimize internal transport cost.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 24 · Medium</div>
+    <div class="q-text">In practice, which statement about routing instability is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Conflicting policies and rapid changes can cause oscillations and temporary route instability.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 25 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of fast failure response in the control plane is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Fast failure detection and reconvergence reduce downtime and packet loss.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Spring 2026</p>
+  </div>
+</footer>
+<script src="../../chat-widget.js"></script>
+<script src="../../lang-switch.js"></script>
+<script src="../../quiz.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

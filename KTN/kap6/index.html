@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 6 — Lenkelaget og LAN</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+<main data-chapter="Kapittel 6: Lenkelaget og LAN">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Kapittel 6 · Lenkelaget</div>
+  <h1>Lenkelaget og <em>LAN</em></h1>
+  <p class="lede">Den siste etappen i reisen nedover protokollstabelen. Her møter vi de konkrete kablene, rammene og adressene som til slutt bærer bitene fra den ene maskinen til den andre.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Deler</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+  </ol>
+</div>
+</nav>
+
+<!-- ============================================ -->
+<!-- BIG PICTURE                                    -->
+<!-- ============================================ -->
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Overblikk</div>
+  <h2>Det store bildet</h2>
+  <p class="section-intro">
+    Lenkelaget er den siste etappen — det som faktisk får bits fra én maskin til naboen over en fysisk lenke. Alt over (IP, TCP, HTTP) stoler blindt på at dette fungerer.
+  </p>
+
+  <div class="callout callout-green">
+    <span class="label">Analogi — postsystemet, siste meter</span>
+    <p>
+      Hvis nettverkslaget (IP) er som å adressere et brev med postnummer for riktig by, er lenkelaget den lokale postbudet som kjenner hvert hus i gaten. <strong>MAC-adresser</strong> er som husnummeret på én bestemt gate — de har bare lokal betydning. Når en pakke ankommer ditt lokale nettverk, har IP fått den til riktig «nabolag» (subnett), men det er <em>Ethernet</em> og <em>ARP</em> som finner den konkrete maskinen. Det er «den siste meteren» av leveransen.
+    </p>
+  </div>
+
+  <div class="callout callout-blue">
+    <span class="label">Analogi — det travle kontoret</span>
+    <p>
+      Tenk deg et travelt kontor med én delt printerkabel. Alle vil skrive ut samtidig. <strong>CSMA/CD</strong> er reglene de følger: lytt før du sender (<em>carrier sense</em>), ikke send hvis noen andre sender (<em>collision avoidance</em>), og hvis to sender samtidig, stopper begge, venter en tilfeldig tid, og prøver igjen (<em>collision detection + exponential backoff</em>). Ethernet bruker nøyaktig denne logikken.
+    </p>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 700 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lokalt nettverk: svitsj koblet til fire maskiner med MAC-adresser og en Ethernet-ramme">
+      <style>
+        .s-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 10px; fill: #6b6257; }
+        .s-ttl { font-family: 'IBM Plex Sans', sans-serif; font-size: 11px; font-weight: 600; fill: #1a1612; }
+        .s-mac { font-family: 'IBM Plex Mono', monospace; font-size: 9px; fill: #2d4a7a; }
+        .s-frm { font-family: 'IBM Plex Mono', monospace; font-size: 9px; fill: #fff; }
+        .s-note { font-family: 'IBM Plex Sans', sans-serif; font-size: 10px; fill: #6b6257; font-style: italic; }
+      </style>
+
+      <!-- Switch -->
+      <rect x="290" y="140" width="120" height="50" rx="8" fill="#2d4a7a" stroke="#1a1612" stroke-width="1.5"/>
+      <text x="350" y="170" text-anchor="middle" class="s-frm" style="font-size:13px">Svitsj</text>
+
+      <!-- Host A (top-left) -->
+      <rect x="60" y="30" width="100" height="50" rx="6" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="110" y="52" text-anchor="middle" class="s-ttl">Host A</text>
+      <text x="110" y="68" text-anchor="middle" class="s-mac">1A-2F-BB-76-09-AD</text>
+      <line x1="160" y1="55" x2="290" y2="155" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Host B (top-right) -->
+      <rect x="540" y="30" width="100" height="50" rx="6" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="590" y="52" text-anchor="middle" class="s-ttl">Host B</text>
+      <text x="590" y="68" text-anchor="middle" class="s-mac">3C-5A-B4-12-EE-01</text>
+      <line x1="540" y1="55" x2="410" y2="155" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Host C (bottom-left) -->
+      <rect x="60" y="260" width="100" height="50" rx="6" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="110" y="282" text-anchor="middle" class="s-ttl">Host C</text>
+      <text x="110" y="298" text-anchor="middle" class="s-mac">88-AA-01-C7-55-3F</text>
+      <line x1="160" y1="285" x2="290" y2="190" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Host D (bottom-right) -->
+      <rect x="540" y="260" width="100" height="50" rx="6" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="590" y="282" text-anchor="middle" class="s-ttl">Host D</text>
+      <text x="590" y="298" text-anchor="middle" class="s-mac">D4-BE-D9-FF-42-10</text>
+      <line x1="540" y1="285" x2="410" y2="190" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Ethernet frame traveling A → B -->
+      <rect x="200" y="95" width="180" height="28" rx="4" fill="#b04428" stroke="#8a2a18" stroke-width="1"/>
+      <text x="210" y="113" class="s-frm">dst: 3C-5A-B4-12-EE-01</text>
+      <text x="210" y="85" class="s-lbl">Ethernet-ramme fra A → B</text>
+      <!-- Arrow showing direction -->
+      <polygon points="385,109 395,104 395,114" fill="#b04428"/>
+
+      <!-- Switch table annotation -->
+      <rect x="430" y="140" width="160" height="68" rx="5" fill="#f4f1ea" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="440" y="157" class="s-ttl">Svitsjens tabell</text>
+      <text x="440" y="172" class="s-lbl">MAC              Port</text>
+      <text x="440" y="184" class="s-mac">1A-2F-BB-..  → 1</text>
+      <text x="440" y="196" class="s-mac">3C-5A-B4-..  → 2</text>
+      <line x1="410" y1="165" x2="430" y2="165" stroke="#c9c0ae" stroke-width="1" stroke-dasharray="4"/>
+
+      <!-- Learning label -->
+      <text x="350" y="230" text-anchor="middle" class="s-note">Svitsjen lærer MAC → port ved å</text>
+      <text x="350" y="243" text-anchor="middle" class="s-note">observere avsenderadressen på innkommende rammer</text>
+    </svg>
+    <figcaption>Et lokalt nettverk med en svitsj og fire verter. Svitsjen videresender rammen fra A til B basert på sin selvlærte tabell over MAC-adresser og porter.</figcaption>
+  </figure>
+
+  <div class="callout">
+    <span class="label">I praksis — rett foran deg</span>
+    <p>
+      Når laptopen din sender en pakke til ruteren hjemme, bruker den Ethernet (via WiFi eller kabel). Den trenger ruterens MAC-adresse — og bruker ARP for å finne den. Laptopen sender en broadcast: «Hvem har IP 192.168.1.1?» Ruteren svarer med sin MAC-adresse. Alt dette skjer automatisk, uten at du merker det, hver gang du åpner en nettside.
+    </p>
+  </div>
+</div>
+</section>
+
+<!-- ============================================ -->
+<!-- SUBPAGES                                       -->
+<!-- ============================================ -->
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Deler</div>
+  <h2>Utforsk <em>kapittelet</em></h2>
+  <div class="subpage-list">
+    <a href="grunnleggende-tilgang.html" class="subpage-card">
+      <span class="sp-icon">6a</span>
+      <div class="sp-info"><div class="sp-title">Grunnleggende og medietilgang</div><div class="sp-desc">Lenkelagets tjenester, feildeteksjon, CRC og aksessprotokoller</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="ethernet-svitsjer.html" class="subpage-card">
+      <span class="sp-icon">6b</span>
+      <div class="sp-info"><div class="sp-title">Ethernet, svitsjer og ARP</div><div class="sp-desc">MAC-adresser, ARP, Ethernet-rammen, svitsjer og en dag i livet til en web-forespørsel</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<!-- ============================================ -->
+<!-- QUIZ                                           -->
+<!-- ============================================ -->
+<section id="quiz">
+<div class="container">
+  <h2>Test deg selv</h2>
+  <p class="section-intro">Sjekk om du har forstått de viktigste konseptene fra dette kapittelet.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 1 · Lett</div>
+    <div class="q-text">Hva er framing i lenkelaget?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Lenkelaget kapsler nettverkslagspakker i rammer med lokale adresse- og kontrollfelt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 2 · Middels</div>
+    <div class="q-text">Hva er problemet med medietilgang på delt kanal?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">MAC-protokoller bestemmer hvem som får sende når flere noder deler samme medium.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 3 · Vanskelig</div>
+    <div class="q-text">Hva er CRC, og hva kan den oppdage?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">CRC oppdager enkeltfeil og mange burstfeil med høy sannsynlighet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 4 · Middels</div>
+    <div class="q-text">Hva er MAC-adresser?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">MAC-adresser er 48-bit identifikatorer brukt for lokal levering på lenken.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 5 · Lett</div>
+    <div class="q-text">Hva er en ARP Request?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">ARP-request sendes som broadcast når avsender mangler MAC-adressen til målet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 6 · Vanskelig</div>
+    <div class="q-text">Hvordan lærer en svitsj sin adressetabell?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Svitsjen lærer kilde-MAC mot inngangsport ved å observere innkommende rammer.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 7 · Middels</div>
+    <div class="q-text">Hva gjør en svitsj når destinasjons-MAC er ukjent?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Når destinasjons-MAC er ukjent, kopierer svitsjen rammen til alle andre porter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 8 · Vanskelig</div>
+    <div class="q-text">Hva er forskjellen mellom hub og svitsj?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">En hub gjentar signal til alle porter, mens en svitsj videresender selektivt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 9 · Lett</div>
+    <div class="q-text">Hva er et kollisjonsdomene, og hva gjør svitsjer med dem?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Svitsjer splitter kollisjonsdomener per port, noe som øker effektiv kapasitet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 10 · Vanskelig</div>
+    <div class="q-text">Forklar CSMA/CD.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">CSMA/CD lytter før sending, oppdager kollisjon, stopper og prøver igjen senere.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 11 · Middels</div>
+    <div class="q-text">Hva er jam-signalet i Ethernet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Jam-signalet varsler andre noder om kollisjonen slik at alle avbryter sending.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 12 · Vanskelig</div>
+    <div class="q-text">Hva er binary exponential backoff?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Etter hver kollisjon velger senderen en tilfeldig ventetid fra intervallet [0, 2ⁿ−1] · 512 bit-tider, der n er antall kollisjoner (inntil maks 10). Etter første kollisjon velges fra {0,1}, etter andre fra {0,1,2,3}, osv. Dette sprer forsøkene i tid og reduserer sannsynligheten for gjentatte kollisjoner.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 13 · Lett</div>
+    <div class="q-text">Hvorfor har Ethernet en minimumsstørrelse på 64 byte?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Minimum 64 byte sikrer at kollisjon kan oppdages før en ramme er ferdig sendt. For at CSMA/CD skal fungere, må sendertiden være minst like lang som rundturstiden (2·propageringstid). Ved 10 Mbit/s og maks segmentlengde 2500 m gir dette nettopp kravet om 64 byte (512 bit). Kortere rammer ville bli sendt ferdig før kollisjonsignalet når frem.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 14 · Middels</div>
+    <div class="q-text">Hvorfor er CSMA/CD unødvendig i full-dupleks Ethernet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I full-dupleks punkt-til-punkt Ethernet oppstår ikke kollisjoner, så CSMA/CD er unødvendig.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 15 · Vanskelig</div>
+    <div class="q-text">Hva er VLAN, og hvilket problem løser det?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">VLAN (Virtual LAN) deler ett fysisk svitsjenett i flere logiske broadcast-domener. Dette gir sikkerhetsisolasjon mellom grupper (f.eks. ansatte og gjester), reduserer unødvendig broadcast-trafikk, og gjør det mulig å flytte noder logisk mellom nett uten fysisk omkabling. Kommunikasjon mellom VLAN krever en ruter (eller lag-3-svitsj).</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 16 · Middels</div>
+    <div class="q-text">Hvorfor bruker WiFi CSMA/CA i stedet for CSMA/CD?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">WiFi kan ikke pålitelig oppdage kollisjoner under sending og prøver derfor å unngå dem.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 17 · Lett</div>
+    <div class="q-text">Hva er rollen til ACK i 802.11 WiFi?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">WiFi bruker linklags-ACK og retransmisjon for å håndtere høyere radiofeilrate.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 18 · Vanskelig</div>
+    <div class="q-text">Hva er maksimal effektivitet i slotted ALOHA, og hva betyr det?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Maksimal gjennomstrømningsandel i slotted ALOHA er 1/e ≈ 37 % under ideelle antakelser (uendelig mange noder, like sannsynlige frames). Det betyr at selv i beste fall er kanalen ledig eller har kollisjoner i 63 % av tidslukene. Optimum nås når gjennomsnittlig 1 node sender per tidsluke.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 19 · Middels</div>
+    <div class="q-text">Hva er maksimal effektivitet i pure ALOHA, og hvorfor er den lavere enn slotted?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Pure ALOHA har maksimal effektivitet 1/(2e) ≈ 18 %, halvparten av slotted ALOHA. Grunnen er at uten tidsluke-synkronisering kan en ny frame kollidere med slutten av en pågående frame i tillegg til starten av neste — sårbar periode er dobbelt så lang (2·T vs T).</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 20 · Vanskelig</div>
+    <div class="q-text">Hva er broadcast-MAC-adressen, og hva brukes den til?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">ff:ff:ff:ff:ff:ff betyr at rammen skal leveres til alle noder på lokal lenke.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 21 · Middels</div>
+    <div class="q-text">Hva er aging i svitsjtabeller?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Lærte MAC-oppføringer utløper etter inaktivitet for å håndtere topologiske endringer.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 22 · Vanskelig</div>
+    <div class="q-text">Hva er Spanning Tree Protocol (STP), og hvilket problem løser det?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">STP hindrer lag-2-løkker i Ethernet-nett med redundante lenker. Uten STP ville broadcast-frames sendes rundt i en evig sløyfe (broadcast storm). STP velger en rot-svitsj, beregner korteste sti fra alle svitsjer til roten, og blokkerer logisk alle lenker som ikke tilhører dette treet. Blokkerte lenker kan aktiveres igjen hvis primærlenken feiler.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 23 · Lett</div>
+    <div class="q-text">Hva inneholder en Ethernet-ramme?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">En Ethernet-ramme inneholder blant annet destinasjon, kilde, type/length, payload og FCS.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 24 · Middels</div>
+    <div class="q-text">Hva er Ethernet MTU?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Standard Ethernet MTU er typisk 1500 byte IP-payload før fragmentering vurderes.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 25 · Vanskelig</div>
+    <div class="q-text">Hva er fordelen med retransmisjon i lenkelaget?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Lenkelagsretransmisjon kan skjule enkelte feil fra transportlaget og forbedre opplevd ytelse.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer><div class="container"><div class="ornament">&#10043; &#10043; &#10043;</div><p>NTNU · TTM4100 · Vår 2026</p></div></footer>
+<script src="../quiz.js"></script>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

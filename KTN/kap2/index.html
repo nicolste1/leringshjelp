@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 2 — Applikasjonslaget</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+<main data-chapter="Kapittel 2: Applikasjonslaget">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Kapittel 2 · Applikasjonslaget</div>
+  <h1>Applikasjons<em>laget</em></h1>
+  <p class="lede">Hvordan programmer på to vidt forskjellige maskiner — en mobil i Trondheim og en tjener i California — klarer å snakke sammen, sende websider, dele filer og strømme video. En reise gjennom prinsipper, protokoller og smarte triks.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Deler</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+  </ol>
+</div>
+</nav>
+
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Overblikk</div>
+  <h2>Det store <em>bildet</em></h2>
+  <p class="section-intro">Applikasjonslaget er der all den nyttige kommunikasjonen faktisk skjer — resten av nettverksstakken eksisterer bare for å støtte det.</p>
+
+  <p class="lead">Tenk deg at du og en venn i et annet land snakker i telefon. Dere trenger ikke å vite noe om hvordan telefonnettverket fungerer — kobberkabler, sentraler, optiske fibrer — dere trenger bare å snakke <em>samme språk</em>. Applikasjonslaget er nettopp det: språkene datamaskiner snakker med hverandre. HTTP er språket for websider, SMTP er språket for e-post, og DNS er telefonkatalogen som lar deg slå opp hvem du vil snakke med. Under alt dette ligger transport-, nettverks- og linklaget — infrastrukturen — men applikasjonene dine trenger aldri å bry seg om detaljene der nede.</p>
+
+  <figure class="fig-frame">
+    <svg viewBox="0 0 720 370" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ovarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b04428"/>
+        </marker>
+      </defs>
+
+      <!-- Client -->
+      <rect x="40" y="30" width="200" height="190" rx="6" fill="#fdfaf2" stroke="#c9c0ae"/>
+      <text x="140" y="54" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="600" fill="#1a1612">KLIENT</text>
+      <rect x="55" y="66" width="170" height="50" rx="4" fill="#b04428" opacity="0.12" stroke="#b04428" stroke-width="1.5"/>
+      <text x="140" y="86" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#b04428">Applikasjonslaget</text>
+      <text x="140" y="104" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">nettleser · e-postklient</text>
+      <rect x="55" y="122" width="170" height="28" rx="3" fill="#e8e3d6" stroke="#c9c0ae"/>
+      <text x="140" y="141" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#6b6257">transport (TCP/UDP)</text>
+      <rect x="55" y="155" width="170" height="28" rx="3" fill="#e8e3d6" stroke="#c9c0ae"/>
+      <text x="140" y="174" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#a39886">network · link · physical</text>
+      <rect x="55" y="188" width="170" height="22" rx="3" fill="#e8e3d6" stroke="#c9c0ae"/>
+      <text x="140" y="203" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#a39886">styres av OS</text>
+
+      <!-- Server -->
+      <rect x="480" y="30" width="200" height="190" rx="6" fill="#fdfaf2" stroke="#c9c0ae"/>
+      <text x="580" y="54" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="600" fill="#1a1612">TJENER</text>
+      <rect x="495" y="66" width="170" height="50" rx="4" fill="#b04428" opacity="0.12" stroke="#b04428" stroke-width="1.5"/>
+      <text x="580" y="86" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#b04428">Applikasjonslaget</text>
+      <text x="580" y="104" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">webserver · mailserver</text>
+      <rect x="495" y="122" width="170" height="28" rx="3" fill="#e8e3d6" stroke="#c9c0ae"/>
+      <text x="580" y="141" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#6b6257">transport (TCP/UDP)</text>
+      <rect x="495" y="155" width="170" height="28" rx="3" fill="#e8e3d6" stroke="#c9c0ae"/>
+      <text x="580" y="174" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#a39886">network · link · physical</text>
+      <rect x="495" y="188" width="170" height="22" rx="3" fill="#e8e3d6" stroke="#c9c0ae"/>
+      <text x="580" y="203" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#a39886">styres av OS</text>
+
+      <!-- Network cloud -->
+      <ellipse cx="360" cy="185" rx="75" ry="35" fill="none" stroke="#a39886" stroke-dasharray="4,3" stroke-width="1.2"/>
+      <text x="360" y="190" text-anchor="middle" font-family="Newsreader" font-size="13" font-style="italic" fill="#6b6257">nettskyen</text>
+
+      <!-- Conversation arrows -->
+      <path d="M 225 72 Q 360 32 495 72" fill="none" stroke="#b04428" stroke-width="1.8" marker-end="url(#ovarr)"/>
+      <text x="360" y="42" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" font-weight="600" fill="#b04428">HTTP</text>
+
+      <path d="M 225 82 Q 360 120 495 82" fill="none" stroke="#2d4a7a" stroke-width="1.5" marker-end="url(#ovarr)"/>
+      <text x="360" y="116" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" font-weight="600" fill="#2d4a7a">SMTP</text>
+
+      <!-- DNS off to the side -->
+      <rect x="295" y="260" width="130" height="44" rx="4" fill="#fdfaf2" stroke="#3d6b3a" stroke-width="1.5"/>
+      <text x="360" y="280" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#3d6b3a">DNS-server</text>
+      <text x="360" y="296" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#6b6257">«telefonkatalogen»</text>
+
+      <line x1="140" y1="220" x2="320" y2="260" stroke="#3d6b3a" stroke-width="1.3" stroke-dasharray="4,3"/>
+      <line x1="580" y1="220" x2="400" y2="260" stroke="#3d6b3a" stroke-width="1.3" stroke-dasharray="4,3"/>
+
+      <!-- Labels -->
+      <text x="360" y="345" text-anchor="middle" font-family="Newsreader" font-size="13" font-style="italic" fill="#6b6257">Applikasjonslaget bryr seg ikke om hva som skjer inne i nettskyen — bare at meldinger kommer frem.</text>
+    </svg>
+    <figcaption>Applikasjonslagsprotokoller (HTTP, SMTP, DNS) kjører på endesystemene. Nettverksinfrastrukturen under er usynlig for applikasjonene.</figcaption>
+  </figure>
+
+  <p>Det er lett å tenke at Internett er én ting, men i virkeligheten er det en hel familie av protokoller som samarbeider. Når du skriver <code>ntnu.no</code> i nettleseren din, skjer det minst <em>tre</em> applikasjonslagsprotokoller: <strong>DNS</strong> finner IP-adressen til tjeneren, <strong>TCP</strong> oppretter en pålitelig forbindelse, og <strong>HTTP</strong> henter nettsiden. Alt dette skjer på under et sekund.</p>
+
+  <div class="callout callout-green">
+    <h4>Kapittelets kjerneidé</h4>
+    <p>Applikasjonsutviklere skriver bare kode for endesystemene — klienten og tjeneren. Ruterne i kjernen av nettverket kjører ingen brukerapplikasjoner; de bare videresender pakker. Det er derfor en student kan oppfinne en helt ny nettjeneste i kveld og rulle den ut over hele kloden i morgen, uten å endre noe som helst i nettverksinfrastrukturen.</p>
+  </div>
+
+  <p>I dette kapittelet ser vi på de viktigste mønstrene: <strong>klient–server</strong> vs. <strong>peer-to-peer</strong> (to helt forskjellige måter å organisere kommunikasjon på), protokollene <strong>HTTP</strong>, <strong>SMTP</strong> og <strong>DNS</strong> (som dekker web, e-post og navneoppslag), og til slutt <strong>socket-programmering</strong> — der du selv får skrive kode som snakker over nettverket.</p>
+</div>
+</section>
+
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Deler</div>
+  <h2>Utforsk <em>kapittelet</em></h2>
+  <div class="subpage-list">
+    <a href="http-og-web.html" class="subpage-card">
+      <div class="sp-icon">01–08</div>
+      <div class="sp-info">
+        <div class="sp-title">HTTP og web</div>
+        <div class="sp-desc">Prinsipper for nettverksapper, klient–server vs. P2P, transportlagets tjenester, HTTP-protokollen, meldinger og metoder, cookies, web-cache og HTTP/2.</div>
+      </div>
+      <div class="sp-arrow">&rarr;</div>
+    </a>
+    <a href="p2p-video-cdn.html" class="subpage-card">
+      <div class="sp-icon">09–11</div>
+      <div class="sp-info">
+        <div class="sp-title">P2P, video og CDN</div>
+        <div class="sp-desc">P2P-fildistribusjon og matematikken bak selv-skalering, videostrømming med DASH, og innholdsleveransenettverk (CDN).</div>
+      </div>
+      <div class="sp-arrow">&rarr;</div>
+    </a>
+    <a href="epost-dns-sockets.html" class="subpage-card">
+      <div class="sp-icon">12–14</div>
+      <div class="sp-info">
+        <div class="sp-title">E-post, DNS og sockets</div>
+        <div class="sp-desc">SMTP og e-postens reise, DNS-hierarkiet og caching, og socket-programmering med UDP og TCP i Python.</div>
+      </div>
+      <div class="sp-arrow">&rarr;</div>
+    </a>
+  </div>
+</div>
+</section>
+
+<section id="quiz">
+<div class="container">
+  <h2>Test deg selv</h2>
+  <p class="section-intro">Sjekk om du har forstått de viktigste konseptene fra dette kapittelet.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 1 · Lett</div>
+    <div class="q-text">Hva kjennetegner klient–server-arkitektur?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Klient–server samler tjenestelogikk i alltid-tilgjengelige servere som betjener mange klienter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 2 · Middels</div>
+    <div class="q-text">Hva menes med selv-skalering i P2P-nettverk?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I P2P bidrar hver ny peer med både etterspørsel og opplastingskapasitet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 3 · Vanskelig</div>
+    <div class="q-text">Hvilken rolle spiller socket-grensesnittet mellom applikasjons- og transportlaget?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Socketen er API-et mellom applikasjon og transportlag for sending/mottak av data.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 4 · Middels</div>
+    <div class="q-text">Hva tilbyr TCP applikasjoner?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">TCP tilbyr pålitelig, ordnet byte-strøm med flyt- og køkontroll, men med mer overhead.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 5 · Lett</div>
+    <div class="q-text">Hva tilbyr UDP applikasjoner?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">UDP tilbyr lav latenst og enkel datagramtransport uten leveringsgarantier.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 6 · Vanskelig</div>
+    <div class="q-text">Forklar HTTP sin request–response-modell.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I HTTP initierer klienten forespørselen, og serveren svarer med statuslinje, headere og eventuelt innhold.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 7 · Middels</div>
+    <div class="q-text">Hva betyr det at HTTP er stateless?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">HTTP-serveren behandler hver forespørsel uavhengig av tidligere forespørsler.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 8 · Vanskelig</div>
+    <div class="q-text">Hvordan brukes cookies for å håndtere tilstand i HTTP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Cookies legger en klient-ID i forespørsler slik at serveren kan knytte handlinger til en sesjon.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 9 · Lett</div>
+    <div class="q-text">Hva er persistent HTTP, og hva er fordelen?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Persistent HTTP reduserer antall TCP-oppsett og RTT-kostnad ved flere objekter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 10 · Vanskelig</div>
+    <div class="q-text">Hva er betinget GET, og hva brukes det til?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Betinget GET bruker If-Modified-Since-headeren med dato fra forrige henting. Serveren svarer med 304 Not Modified (uten body) hvis ressursen ikke er endret, og med 200 + ny body hvis den er endret. Sparer båndbredde og reduserer lastetid.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 11 · Middels</div>
+    <div class="q-text">Hva er en webcache, og hva er fordelen med den?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">En webcache kan svare lokalt på populære objekter og redusere både forsinkelse og backbone-trafikk.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 12 · Vanskelig</div>
+    <div class="q-text">Hva er et CDN, og hvordan forbedrer det ytelse?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">CDN-er flytter innhold nær brukeren med edge-servere for lavere latenstid og høyere skalerbarhet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 13 · Lett</div>
+    <div class="q-text">Forklar DASH-adaptiv videostrømming.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I DASH velger klienten bitrate per segment basert på målt throughput og bufferstatus.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 14 · Middels</div>
+    <div class="q-text">Hvordan segmenteres video i adaptiv strømming?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Video deles i korte segmenter i flere kvaliteter for dynamisk tilpasning under avspilling.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 15 · Vanskelig</div>
+    <div class="q-text">Hva kjennetegner SMTP som e-postprotokoll?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">SMTP dytter e-post mellom servere og bruker kølagring når mottakerserver ikke er umiddelbart tilgjengelig.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 16 · Middels</div>
+    <div class="q-text">Hva er IMAP, og hva skiller det fra POP3?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">IMAP lar klienter synkronisere mapper, flagg og meldingsstatus mens e-posten forblir lagret på serveren. Dette gjør at man kan lese e-post fra flere enheter og se samme tilstand overalt — i motsetning til POP3 som laster ned og typisk sletter meldinger fra serveren.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 17 · Lett</div>
+    <div class="q-text">Hva er DNS sin kjernefunksjon?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">DNS oversetter domenenavn til IP-adresser slik at applikasjoner kan kontakte riktig vert.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 18 · Vanskelig</div>
+    <div class="q-text">Forklar hierarkiet i DNS.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">DNS er organisert i tre nivåer: rotnivå (13 rotservere globalt), TLD-nivå (f.eks. .no, .com) og autoritative navneservere for hvert enkelt domene. Hierarkiet fordeler last og gjør det skalerbart å betjene milliarder av oppslag daglig.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 19 · Middels</div>
+    <div class="q-text">Forklar iterativt DNS-oppslag.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I iterativt DNS-oppslag spør klienten (eller lokal DNS-server) hver navneserver i tur og orden: rotserver gir TLD-adresse, TLD-server gir autoritativ server, autoritativ server gir endelig svar. Hver server gir kun et tips videre — ikke hele svaret.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 20 · Vanskelig</div>
+    <div class="q-text">Hva er DNS-caching, og hva styrer TTL?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Caching reduserer oppslagstid og belastning, mens TTL begrenser hvor lenge et svar kan gjenbrukes.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 21 · Middels</div>
+    <div class="q-text">Hva er MX-poster i DNS?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">MX-poster peker til hvilke mailservere som mottar e-post for et domene.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 22 · Vanskelig</div>
+    <div class="q-text">Hva er en velkomstsokkel i en TCP-server?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Velkomstsokkelen aksepterer nye forbindelser, og OS oppretter en egen forbindelsessokkel per klient.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 23 · Lett</div>
+    <div class="q-text">Hvorfor bruker UDP-servere typisk én sokkel for alle klienter?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">UDP har ikke forbindelser; samme sokkel håndterer datagrammer fra mange klienter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 24 · Middels</div>
+    <div class="q-text">Forklar de vanligste HTTP-metodene i et REST API.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">GET leser ressurser, POST oppretter/trigger handlinger, og PUT/PATCH brukes for oppdatering.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 25 · Vanskelig</div>
+    <div class="q-text">Hva er HTTPS, og hva gir det?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">HTTPS er HTTP over TLS og gir konfidensialitet, integritet og serverautentisering.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Vår 2026</p>
+  </div>
+</footer>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script src="../quiz.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

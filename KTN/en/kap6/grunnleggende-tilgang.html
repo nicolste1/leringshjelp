@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>6a — Fundamentals and Media Access · The Link Layer and LANs</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="container">
+    <a href="../../en/" class="brand">TTM4100</a>
+    <a href="./" class="nav-back">&larr; Chapter 6</a>
+  </div>
+</nav>
+
+<main data-chapter="Chapter 6: The Link Layer and LANs">
+
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">Chapter 6a · The Link Layer</div>
+    <h1>Fundamentals and <em>Media Access</em></h1>
+    <p class="lede">The link layer's role, error detection with CRC, and access protocols for shared media — from ALOHA to CSMA/CD.</p>
+    <nav class="toc">
+      <a href="#intro"><span>01</span>Introduction</a>
+      <a href="#errors"><span>02</span>Error detection and correction</a>
+      <a href="#mac"><span>03</span>Media access (MAC)</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ============================================ -->
+<!-- SECTION 1 — INTRODUCTION                      -->
+<!-- ============================================ -->
+<section id="intro">
+  <div class="container">
+    <div class="section-badge">01 · Introduction</div>
+    <h2>What the link layer actually does</h2>
+    <p class="section-intro">
+      Before we talk about Ethernet, switches, or ARP — let us understand why we even need a separate layer below the network layer.
+    </p>
+
+    <p class="dropcap">
+      Imagine you are sending a packet from your laptop in Trondheim to a web server in California. The network layer (IP) is good at <em>one</em> thing: it finds the route across the internet. It determines that the packet should go through router A, then router B, then router C, and so on. But IP does not care about <em>how</em> the packet physically gets from A to B. Is it a fiber cable? A WiFi link? A satellite? IP does not know, and IP does not care.
+    </p>
+
+    <p>
+      That is the job of the <strong>link layer</strong>. For each individual "hop" along the way — that is, each link between two neighbors in the network — it is the link layer that ensures that the data is actually transmitted as signals on a medium and arrives at the other end. Each link can use different technology, and each technology has its own rules.
+    </p>
+
+    <div class="margin-note">
+      A <em>hop</em> is a single link between two physically adjacent nodes. The entire path from you to Google might have 15 hops. IP handles the path; the link layer handles each individual hop.
+    </div>
+
+    <h3>Some terms you need to know</h3>
+    <p>
+      <strong>Nodes</strong> are all devices that run the protocol stack — hosts (PCs, servers, phones) and routers. <strong>Links</strong> are the communication channels connecting neighboring nodes. A link can be wired (twisted pair, coaxial, fiber) or wireless (WiFi, 4G/5G, satellite). The encapsulated unit at layer 2 is called a <strong>frame</strong> — it encapsulates an IP datagram just as a datagram encapsulates a TCP segment.
+    </p>
+
+    <figure>
+      <svg viewBox="-100 8 780 212" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Encapsulation from application data to frame">
+        <style>
+          .lbl { font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: #6b6257; }
+          .ttl { font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; font-weight: 600; fill: #1a1612; }
+          .ttl-sm { font-size: 10px; }
+        </style>
+        <g transform="translate(40,30)">
+          <rect x="0" y="0" width="240" height="30" fill="#e8e3d6" stroke="#c9c0ae"/>
+          <text x="120" y="20" text-anchor="middle" class="ttl">HTTP data</text>
+          <text x="-10" y="20" text-anchor="end" class="lbl">Application</text>
+        </g>
+        <g transform="translate(40,70)">
+          <rect x="-30" y="0" width="30" height="30" fill="#c68a1f" stroke="#8a3420"/>
+          <text x="-15" y="20" text-anchor="middle" class="ttl" style="fill:#fff">TCP</text>
+          <rect x="0" y="0" width="240" height="30" fill="#e8e3d6" stroke="#c9c0ae"/>
+          <text x="120" y="20" text-anchor="middle" class="ttl">HTTP data</text>
+          <text x="-50" y="20" text-anchor="end" class="lbl">Transport</text>
+        </g>
+        <g transform="translate(40,110)">
+          <rect x="-60" y="0" width="30" height="30" fill="#3d6b3a" stroke="#2a4a28"/>
+          <text x="-45" y="20" text-anchor="middle" class="ttl" style="fill:#fff">IP</text>
+          <rect x="-30" y="0" width="30" height="30" fill="#c68a1f" stroke="#8a3420"/>
+          <text x="-15" y="20" text-anchor="middle" class="ttl" style="fill:#fff">TCP</text>
+          <rect x="0" y="0" width="240" height="30" fill="#e8e3d6" stroke="#c9c0ae"/>
+          <text x="120" y="20" text-anchor="middle" class="ttl">HTTP data</text>
+          <text x="-80" y="20" text-anchor="end" class="lbl">Network</text>
+        </g>
+        <g transform="translate(40,150)">
+          <rect x="-110" y="0" width="50" height="30" fill="#b04428" stroke="#8a3420"/>
+          <text x="-85" y="20" text-anchor="middle" class="ttl ttl-sm" style="fill:#fff">Ethernet</text>
+          <rect x="-60" y="0" width="30" height="30" fill="#3d6b3a" stroke="#2a4a28"/>
+          <text x="-45" y="20" text-anchor="middle" class="ttl" style="fill:#fff">IP</text>
+          <rect x="-30" y="0" width="30" height="30" fill="#c68a1f" stroke="#8a3420"/>
+          <text x="-15" y="20" text-anchor="middle" class="ttl" style="fill:#fff">TCP</text>
+          <rect x="0" y="0" width="240" height="30" fill="#e8e3d6" stroke="#c9c0ae"/>
+          <text x="120" y="20" text-anchor="middle" class="ttl">HTTP data</text>
+          <rect x="240" y="0" width="30" height="30" fill="#b04428" stroke="#8a3420"/>
+          <text x="255" y="20" text-anchor="middle" class="ttl" style="fill:#fff">CRC</text>
+          <text x="-128" y="20" text-anchor="end" class="lbl">Link</text>
+        </g>
+        <text x="290" y="195" class="lbl" text-anchor="middle">The Ethernet frame contains everything above it — plus a CRC for error detection.</text>
+      </svg>
+      <figcaption><strong>Figure 1.</strong> Each layer adds its own header. When the frame is sent out on the cable, the HTTP data lies deep inside multiple layers of encapsulation.</figcaption>
+    </figure>
+
+    <h3>What services does the link layer offer?</h3>
+    <p>
+      Not all link layer technologies do everything, but here is the service catalog they can offer:
+    </p>
+    <ul>
+      <li><strong>Framing and link access.</strong> Encapsulates the datagram into a frame with a header and trailer. If the medium is shared with others (as in WiFi), it must also control who gets to send and when.</li>
+      <li><strong>Reliable delivery.</strong> Some links, especially wireless ones with high error rates, run retransmission at the link level. This is rare on reliable cables — there, TCP handles the job end-to-end.</li>
+      <li><strong>Flow control.</strong> Pacing between neighboring nodes so the receiver is not overwhelmed.</li>
+      <li><strong>Error detection and correction.</strong> Signal attenuation and noise can flip bits. The receiver must be able to detect this.</li>
+      <li><strong>Half- or full-duplex.</strong> Can both sides send simultaneously, or must they take turns?</li>
+    </ul>
+
+    <div class="callout callout-blue">
+      <span class="label">Where is the link layer implemented?</span>
+      <p>In the <strong>network interface card</strong> (NIC) — a dedicated chip or a separate card. It is a mix of hardware, firmware, and a bit of software. The Ethernet chip in your laptop is a link layer implementation. The WiFi chip is one too. The operating system communicates with them over the system bus.</p>
+    </div>
+
+    <div class="quiz" data-quiz="1">
+      <div class="q-label">Knowledge Check</div>
+      <div class="q-text">Why do many Ethernet links <em>not</em> run reliable delivery at the link level, even though the link layer <em>can</em> offer it?</div>
+      <div class="options">
+        <button class="option" data-correct="false">Because IP already guarantees reliable delivery.</button>
+        <button class="option" data-correct="true">Because wired links have very low error rates, so retransmission is better handled end-to-end by TCP.</button>
+        <button class="option" data-correct="false">Because reliable delivery would make the frames too large.</button>
+        <button class="option" data-correct="false">Because Ethernet has no room for ACK messages in the frame structure.</button>
+      </div>
+      <div class="explanation">On clean, modern cable, bit errors are so rare that building reliability into each hop is wasted effort. TCP catches the small amount of errors that slip through. On wireless links, where the error rate is much higher, the picture is different — 802.11 WiFi actually runs ACK at the link level.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================ -->
+<!-- SECTION 2 — ERRORS                            -->
+<!-- ============================================ -->
+<section id="errors">
+  <div class="container">
+    <div class="section-badge">02 · Error Detection</div>
+    <h2>When bits flip along the way</h2>
+    <p class="section-intro">
+      Noise, attenuation, and electromagnetic interference can flip a bit from 0 to 1 or vice versa. The receiver must be able to detect this. The solution: send some extra information that reveals the error.
+    </p>
+
+    <p class="dropcap">
+      The basic idea is simple. You have <em>d</em> data bits you want to send. Before sending, you compute some extra <em>redundancy</em> bits (EDC — Error Detection and Correction) based on the content. You send both. The receiver recomputes the redundancy from the data it actually received and compares it with the one that was attached. If the two don't match — something went wrong along the way.
+    </p>
+
+    <p>
+      Error detection is <em>never</em> one hundred percent. There always exist error patterns that happen to produce the same redundancy value as the original. But with the right choice of algorithm, the probability of missing an error becomes vanishingly small. The more redundancy bits, the better the detection.
+    </p>
+
+    <h3>Parity bit — the simplest idea</h3>
+    <p>
+      Add a single bit that makes the total number of 1s even. Here is what it looks like for 16 data bits:
+    </p>
+    <pre><span class="comment">  data (16 bits)      parity</span>
+  0111000110101011    1    <span class="comment">→ nine 1s in data, the parity makes it ten (even)</span></pre>
+    <p>
+      If a single bit flips during transmission, the count of 1s becomes odd, and the receiver detects it immediately. The problem: if <em>two</em> bits flip, the count becomes even again, and the error slips under the radar. Single parity only catches an odd number of flipped bits.
+    </p>
+
+    <h3>Two-dimensional parity — a hint toward something smarter</h3>
+    <p>
+      If you arrange the data in a grid and set parity on both each row and each column, you can not only <em>detect</em> a single bit error — you can <em>correct</em> it. The error is located where the flagged row and flagged column intersect.
+    </p>
+
+    <figure>
+      <svg id="fig-parity2d" viewBox="0 0 430 264" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grid of data bits with row and column parity. One received bit is wrong; row and column parity checks point to the intersection where the error can be corrected." style="max-width:450px;width:100%;display:block;margin:0 auto;">
+        <defs>
+          <style>
+            #fig-parity2d .p2d-lbl { font-family: 'IBM Plex Sans', sans-serif; font-size: 11px; fill: #6b6257; }
+            #fig-parity2d .p2d-bit { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 600; fill: #1a1612; }
+            #fig-parity2d .p2d-cell { fill: #e8e3d6; stroke: #c9c0ae; stroke-width: 1.5; }
+            #fig-parity2d .p2d-rp { fill: #efe9dc; stroke: #b8ae9a; }
+            #fig-parity2d .p2d-cp { fill: #efe9dc; stroke: #b8ae9a; }
+            #fig-parity2d .p2d-corner { fill: #e0d8c8; stroke: #a89880; }
+            #fig-parity2d .p2d-band-row {
+              fill: #c68a1f;
+              opacity: 0;
+              animation: p2dRowBand 11s ease-in-out infinite;
+            }
+            #fig-parity2d .p2d-band-col {
+              fill: #3d6b3a;
+              opacity: 0;
+              animation: p2dColBand 11s ease-in-out infinite;
+            }
+            #fig-parity2d .p2d-cross {
+              fill: #b04428;
+              opacity: 0;
+              animation: p2dCross 11s ease-in-out infinite;
+            }
+            #fig-parity2d .p2d-dc { animation: p2dShowCorrect 11s ease-in-out infinite; }
+            #fig-parity2d .p2d-dw { animation: p2dShowWrong 11s ease-in-out infinite; }
+            @keyframes p2dShowCorrect {
+              0%, 9% { opacity: 1; }
+              11%, 100% { opacity: 0; }
+            }
+            @keyframes p2dShowWrong {
+              0%, 9% { opacity: 0; }
+              11%, 100% { opacity: 1; }
+            }
+            @keyframes p2dRowBand {
+              0%, 10% { opacity: 0; }
+              14%, 32% { opacity: 0.38; }
+              36%, 100% { opacity: 0; }
+            }
+            @keyframes p2dColBand {
+              0%, 32% { opacity: 0; }
+              36%, 54% { opacity: 0.32; }
+              58%, 100% { opacity: 0; }
+            }
+            @keyframes p2dCross {
+              0%, 54% { opacity: 0; }
+              58%, 88% { opacity: 0.42; }
+              92%, 100% { opacity: 0; }
+            }
+            #fig-parity2d .p2d-static-row { fill: #c68a1f; opacity: 0; }
+            #fig-parity2d .p2d-static-col { fill: #3d6b3a; opacity: 0; }
+            #fig-parity2d .p2d-static-cross { fill: #b04428; opacity: 0; }
+            @media (prefers-reduced-motion: reduce) {
+              #fig-parity2d .p2d-band-row,
+              #fig-parity2d .p2d-band-col,
+              #fig-parity2d .p2d-cross,
+              #fig-parity2d .p2d-dc,
+              #fig-parity2d .p2d-dw {
+                animation: none !important;
+              }
+              #fig-parity2d .p2d-dc { opacity: 0; }
+              #fig-parity2d .p2d-dw { opacity: 1; }
+              #fig-parity2d .p2d-band-row,
+              #fig-parity2d .p2d-band-col,
+              #fig-parity2d .p2d-cross { opacity: 0 !important; }
+              #fig-parity2d .p2d-static-row,
+              #fig-parity2d .p2d-static-col { opacity: 0.35; }
+              #fig-parity2d .p2d-static-cross { opacity: 0.45; }
+            }
+          </style>
+        </defs>
+        <text x="215" y="22" text-anchor="middle" class="p2d-lbl">Data bits (even parity per row and column)</text>
+        <text x="268" y="126" text-anchor="start" class="p2d-lbl" style="font-size:10px">Row par.</text>
+        <text x="174" y="228" text-anchor="middle" class="p2d-lbl" style="font-size:10px">Col par.</text>
+        <g transform="translate(88,40)">
+          <g class="p2d-cells">
+            <rect class="p2d-cell" x="0" y="0" width="40" height="40"/>
+            <rect class="p2d-cell" x="44" y="0" width="40" height="40"/>
+            <rect class="p2d-cell" x="88" y="0" width="40" height="40"/>
+            <rect class="p2d-rp" x="132" y="0" width="40" height="40"/>
+            <rect class="p2d-cell" x="0" y="44" width="40" height="40"/>
+            <rect class="p2d-cell" x="44" y="44" width="40" height="40"/>
+            <rect class="p2d-cell" x="88" y="44" width="40" height="40"/>
+            <rect class="p2d-rp" x="132" y="44" width="40" height="40"/>
+            <rect class="p2d-cell" x="0" y="88" width="40" height="40"/>
+            <rect class="p2d-cell" x="44" y="88" width="40" height="40"/>
+            <rect class="p2d-cell" x="88" y="88" width="40" height="40"/>
+            <rect class="p2d-rp" x="132" y="88" width="40" height="40"/>
+            <rect class="p2d-cp" x="0" y="132" width="40" height="40"/>
+            <rect class="p2d-cp" x="44" y="132" width="40" height="40"/>
+            <rect class="p2d-cp" x="88" y="132" width="40" height="40"/>
+            <rect class="p2d-corner" x="132" y="132" width="40" height="40"/>
+          </g>
+          <rect class="p2d-static-row" x="-4" y="48" width="188" height="40" rx="3"/>
+          <rect class="p2d-static-col" x="44" y="-4" width="40" height="176" rx="3"/>
+          <rect class="p2d-static-cross" x="44" y="48" width="40" height="40" rx="3"/>
+          <rect class="p2d-band-row" x="-4" y="48" width="188" height="40" rx="3"/>
+          <rect class="p2d-band-col" x="44" y="-4" width="40" height="176" rx="3"/>
+          <rect class="p2d-cross" x="44" y="48" width="40" height="40" rx="3"/>
+          <g class="p2d-labels">
+            <text x="20" y="26" text-anchor="middle" class="p2d-bit">1</text>
+            <text x="64" y="26" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="108" y="26" text-anchor="middle" class="p2d-bit">1</text>
+            <text x="152" y="26" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="20" y="70" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="64" y="70" text-anchor="middle" class="p2d-bit p2d-dc">1</text>
+            <text x="64" y="70" text-anchor="middle" class="p2d-bit p2d-dw">0</text>
+            <text x="108" y="70" text-anchor="middle" class="p2d-bit">1</text>
+            <text x="152" y="70" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="20" y="114" text-anchor="middle" class="p2d-bit">1</text>
+            <text x="64" y="114" text-anchor="middle" class="p2d-bit">1</text>
+            <text x="108" y="114" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="152" y="114" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="20" y="158" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="64" y="158" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="108" y="158" text-anchor="middle" class="p2d-bit">0</text>
+            <text x="152" y="158" text-anchor="middle" class="p2d-bit">0</text>
+          </g>
+        </g>
+        <text x="215" y="243" text-anchor="middle" class="p2d-lbl">Receiver: row 2 and column 2 disagree —</text>
+        <text x="215" y="256" text-anchor="middle" class="p2d-lbl">the error is at the intersection (the center bit should be 1).</text>
+      </svg>
+      <figcaption><strong>Figure 2.</strong> Example where one data bit is received incorrectly. Row and column parity each flag a line; at the intersection the bit is flipped back.</figcaption>
+    </figure>
+
+    <h3>CRC — what is actually used</h3>
+    <p>
+      Ethernet, WiFi, and almost all modern link layer technologies use <strong>Cyclic Redundancy Check (CRC)</strong>. It is a clever construction based on polynomial division in modulo-2 arithmetic (which in practice means XOR operations), and it is both cheap to implement in hardware and very good at catching <em>burst</em> errors — where several adjacent bits flip simultaneously, which is typical for electrical noise.
+    </p>
+
+    <div class="margin-note">
+      Modulo-2 arithmetic is just XOR. No carries, no borrows. This makes CRC circuits extremely simple in hardware — just a shift register and a few XOR gates.
+    </div>
+
+    <h4>The basic idea</h4>
+    <p>
+      The sender and receiver agree on a <em>generator</em> <code>G</code> — a bit sequence of <code>r+1</code> bits (where the first and last bits are 1). The sender finds a redundancy <code>R</code> of <code>r</code> bits such that the combined sequence <code>&lt;D,R&gt;</code> is exactly divisible by <code>G</code> in modulo-2. Then the sender transmits <code>&lt;D,R&gt;</code>. The receiver divides the received data by <code>G</code>. If the remainder is zero — all good. If the remainder is nonzero — an error has occurred.
+    </p>
+
+    <h4>The formula</h4>
+    <p>
+      The sender computes <code>R</code> as the remainder of <code>(D · 2ʳ) / G</code> (modulo 2). Multiplying by <code>2ʳ</code> is the same as appending <code>r</code> zeros to the right — we shift the data left and make room for the CRC bits. Then this shifted value is XOR-divided by <code>G</code>, and the remainder is <code>R</code>.
+    </p>
+
+    <h4>A concrete example</h4>
+    <p>
+      Let us walk through it step by step with data <code>100100</code> and generator <code>G = 1101</code> (corresponding to the polynomial <code>x³ + x² + 1</code>). Since <code>G</code> is 4 bits, <code>r = 3</code>, so we append three zeros and XOR-divide:
+    </p>
+
+<pre>  1 0 0 1 0 0 0 0 0   <span class="comment">← D shifted three positions</span>
+⊕ 1 1 0 1             <span class="comment">← G</span>
+  ─────────
+    1 0 0 0 0 0 0 0
+  ⊕ 1 1 0 1
+    ─────────
+      1 0 1 0 0 0 0
+    ⊕ 1 1 0 1
+      ─────────
+        1 1 1 0 0 0
+      ⊕ 1 1 0 1
+        ─────────
+            1 1 0 0
+          ⊕ 1 1 0 1
+            ─────
+                  <span class="keyword">0 0 1</span>    <span class="comment">← R = 001 (the remainder, three bits)</span></pre>
+
+    <p>
+      So what goes on the cable is <code>&lt;D,R&gt; = 100100<strong>001</strong></code>. The receiver takes these nine bits, XOR-divides them by the same <code>G = 1101</code>, and should get a remainder of zero. If one or more bits have flipped along the way, the remainder will be nonzero, and the receiver knows the frame is corrupt — and discards it.
+    </p>
+
+    <div class="stepper" id="crc-stepper">
+      <div class="s-label">Interactive walkthrough — CRC step by step</div>
+      <div class="stage" id="crc-stage">
+        <h5 id="crc-title">Step 1 of 5</h5>
+        <p id="crc-body">Start here.</p>
+      </div>
+      <div class="controls">
+        <button id="crc-prev">← Previous</button>
+        <span class="progress" id="crc-progress">1 / 5</span>
+        <button id="crc-next">Next →</button>
+      </div>
+    </div>
+
+    <h4>How good is CRC?</h4>
+    <p>
+      A CRC with <code>r</code> bits catches <strong>all burst errors shorter than <code>r+1</code> bits</strong>, all errors with an odd number of bit flips, and longer burst errors with probability <code>1 − (½)ʳ</code>. Ethernet uses CRC-32 — a 32-bit CRC — so even for a very long burst, the chance of missing the error is approximately one in four billion.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Name</th><th>r</th><th>Used in</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>CRC-16-CCITT</td><td>16</td><td>802.11 WiFi, Bluetooth, HDLC</td></tr>
+        <tr><td>CRC-32</td><td>32</td><td>802.3 Ethernet, ZIP, PNG</td></tr>
+      </tbody>
+    </table>
+
+    <div class="reveal" data-reveal>
+      <div class="q">Why don't we just send the data twice and compare? That would also detect errors.</div>
+      <button>Show answer</button>
+      <div class="answer">That would double the bandwidth — you would have to send as much redundancy as payload data. CRC gives you nearly as good detection with only 32 extra bits per frame, regardless of the frame size. For an Ethernet frame of 1500 bytes, that is 32 bits versus 12,000 bits — a savings by a factor of 375.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================ -->
+<!-- SECTION 3 — MULTIPLE ACCESS                   -->
+<!-- ============================================ -->
+<section id="mac">
+  <div class="container">
+    <div class="section-badge">03 · Multiple Access</div>
+    <h2>When many share the same cable</h2>
+    <p class="section-intro">
+      If only two nodes are connected by a cable, there is no question about who gets to send. But if ten or a hundred share the same medium — who gets the floor, and when?
+    </p>
+
+    <p class="dropcap">
+      Two types of links exist: <strong>point-to-point</strong> and <strong>broadcast</strong>. A point-to-point link has exactly two ends — like a fiber link between a switch and a server. No coordination is needed here. But in a broadcast link — like old Ethernet with coaxial cable, WiFi in the air, or cables in a bus topology — everyone shares the same physical medium. If two transmit simultaneously, the signals overlap and become unreadable. This is called a <strong>collision</strong>.
+    </p>
+
+    <div class="margin-note">
+      A good analogy: a cocktail party. Everyone can speak, but if two speak at the same time, no one hears much. How do you learn to take the floor without interrupting?
+    </div>
+
+    <h3>What we really want</h3>
+    <p>
+      The ideal multiple access protocol would have four properties: when one node wants to send, it can use the entire channel <code>R</code>. When <code>M</code> nodes want to send, they share fairly with <code>R/M</code> each. No centralized master. And it must be simple to implement. Unfortunately, no protocol achieves all four simultaneously — everything is a trade-off. There are three broad classes of approaches.
+    </p>
+
+    <h3>Class 1 — Channel Partitioning</h3>
+    <p>
+      Divide the channel into fixed pieces and give each node its own piece. In <strong>TDMA</strong> (Time Division Multiple Access), time is divided into rounds, and each node gets one time slot in each round. In <strong>FDMA</strong> (Frequency Division), the frequency spectrum is divided into bands, and each node gets its own band.
+    </p>
+    <p>
+      This is fair under high load — no collisions, guaranteed bandwidth. But under low load, it is wasteful. If only one out of six nodes has something to send, it must wait for its time slot every sixth turn, even though the other five are silent. It gets only <code>R/6</code> even though <code>5R/6</code> lies unused.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 680 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TDMA with six time slots">
+        <style>
+          .tl { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; font-weight: 600; }
+          .cap { font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: #6b6257; }
+        </style>
+        <g transform="translate(40,40)">
+          <rect x="0" y="0" width="80" height="40" fill="#b04428" stroke="#1a1612"/>
+          <text x="40" y="25" text-anchor="middle" class="tl" fill="#fff">1</text>
+          <rect x="80" y="0" width="80" height="40" fill="#e8e3d6" stroke="#1a1612"/>
+          <text x="120" y="25" text-anchor="middle" class="tl" fill="#a39886">idle</text>
+          <rect x="160" y="0" width="80" height="40" fill="#3d6b3a" stroke="#1a1612"/>
+          <text x="200" y="25" text-anchor="middle" class="tl" fill="#fff">3</text>
+          <rect x="240" y="0" width="80" height="40" fill="#2d4a7a" stroke="#1a1612"/>
+          <text x="280" y="25" text-anchor="middle" class="tl" fill="#fff">4</text>
+          <rect x="320" y="0" width="80" height="40" fill="#e8e3d6" stroke="#1a1612"/>
+          <text x="360" y="25" text-anchor="middle" class="tl" fill="#a39886">idle</text>
+          <rect x="400" y="0" width="80" height="40" fill="#e8e3d6" stroke="#1a1612"/>
+          <text x="440" y="25" text-anchor="middle" class="tl" fill="#a39886">idle</text>
+          <rect x="480" y="0" width="80" height="40" fill="#b04428" stroke="#1a1612"/>
+          <text x="520" y="25" text-anchor="middle" class="tl" fill="#fff">1</text>
+          <rect x="560" y="0" width="40" height="40" fill="#e8e3d6" stroke="#1a1612"/>
+          <text x="580" y="25" text-anchor="middle" class="tl" fill="#a39886">…</text>
+          <text x="240" y="70" class="cap" text-anchor="middle">← 6-slot round →</text>
+          <text x="240" y="90" class="cap" text-anchor="middle" font-style="italic">nodes 1, 3, and 4 have data; slots 2, 5, 6 are empty</text>
+        </g>
+      </svg>
+      <figcaption><strong>Figure 3.</strong> TDMA with 6 slots. Only nodes 1, 3, and 4 have data. The three empty slots are used by nobody, but they remain idle. That is the price we pay for predictability.</figcaption>
+    </figure>
+
+    <h3>Class 2 — Random Access</h3>
+    <p>
+      The opposite philosophy: don't partition anything at all. When you have something to send, just send it at full speed. If it collides with something else — deal with it. This works great under low load, where a lone node can use the entire channel. But under high load, collision probability increases, and more and more time is wasted.
+    </p>
+
+    <h4>Slotted ALOHA — the simplest random access idea</h4>
+    <p>
+      Divide time into equal-sized slots, exactly as long as one frame. All nodes are synchronized. When a node has a new frame, it sends it <em>at the next slot start</em>. If only it sends, the slot is successful. If two send in the same slot, they collide — and both retransmit in a future slot with probability <code>p</code> until they succeed.
+    </p>
+    <p>
+      The maximum efficiency of slotted ALOHA is <code>1/e ≈ 37%</code>. This means that even in the best case, 63 percent of the time is either collisions or empty slots. Unslotted (pure) ALOHA is even worse — only 18 percent.
+    </p>
+
+    <figure>
+      <svg id="fig-aloha" viewBox="0 0 500 218" xmlns="http://www.w3.org/2000/svg" role="img"
+           aria-label="Slotted ALOHA timeline: three nodes (A, B, C) and five time slots. Slot 1: only A sends, successful (green). Slot 2: B and C send simultaneously, collision (red). Slot 3: empty. Slot 4: B retransmits, successful (green). Slot 5: C retransmits, successful (green)."
+           style="max-width:540px;width:100%;display:block;margin:0 auto;">
+        <defs>
+          <style>
+            #fig-aloha .fa-hdr { font-family:'IBM Plex Sans',sans-serif; font-size:12px; fill:#1a1612; font-weight:600; }
+            #fig-aloha .fa-nod { font-family:'IBM Plex Sans',sans-serif; font-size:12px; fill:#1a1612; font-weight:600; }
+            #fig-aloha .fa-ico { font-family:'IBM Plex Mono',monospace; font-size:17px; font-weight:700; }
+            #fig-aloha .fa-cap { font-family:'IBM Plex Sans',sans-serif; font-size:11px; fill:#5a5248; font-style:italic; }
+            #fig-aloha .fa-s1 { opacity:0; animation: faS1 16s ease-in-out infinite; }
+            #fig-aloha .fa-s2 { opacity:0; animation: faS2 16s ease-in-out infinite; }
+            #fig-aloha .fa-s3 { opacity:0; animation: faS3 16s ease-in-out infinite; }
+            #fig-aloha .fa-s4 { opacity:0; animation: faS4 16s ease-in-out infinite; }
+            #fig-aloha .fa-s5 { opacity:0; animation: faS5 16s ease-in-out infinite; }
+            @keyframes faS1 { 0%,5%{opacity:0} 8%,20%{opacity:1} 23%,100%{opacity:0} }
+            @keyframes faS2 { 0%,23%{opacity:0} 26%,38%{opacity:1} 41%,100%{opacity:0} }
+            @keyframes faS3 { 0%,41%{opacity:0} 44%,56%{opacity:1} 59%,100%{opacity:0} }
+            @keyframes faS4 { 0%,59%{opacity:0} 62%,74%{opacity:1} 77%,100%{opacity:0} }
+            @keyframes faS5 { 0%,77%{opacity:0} 80%,92%{opacity:1} 95%,100%{opacity:0} }
+            @media (prefers-reduced-motion: reduce) {
+              #fig-aloha .fa-s1, #fig-aloha .fa-s2, #fig-aloha .fa-s3,
+              #fig-aloha .fa-s4, #fig-aloha .fa-s5 {
+                animation: none !important; opacity: 0.9 !important;
+              }
+            }
+          </style>
+        </defs>
+        <!-- Header row -->
+        <rect x="0"   y="0" width="60" height="30" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="60"  y="0" width="88" height="30" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="148" y="0" width="88" height="30" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="236" y="0" width="88" height="30" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="324" y="0" width="88" height="30" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="412" y="0" width="88" height="30" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <text x="104" y="20" text-anchor="middle" class="fa-hdr">Slot 1</text>
+        <text x="192" y="20" text-anchor="middle" class="fa-hdr">Slot 2</text>
+        <text x="280" y="20" text-anchor="middle" class="fa-hdr">Slot 3</text>
+        <text x="368" y="20" text-anchor="middle" class="fa-hdr">Slot 4</text>
+        <text x="456" y="20" text-anchor="middle" class="fa-hdr">Slot 5</text>
+        <!-- Node label column -->
+        <rect x="0" y="30"  width="60" height="50" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="0" y="80"  width="60" height="50" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="0" y="130" width="60" height="50" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1"/>
+        <text x="30" y="61"  text-anchor="middle" class="fa-nod">Node A</text>
+        <text x="30" y="111" text-anchor="middle" class="fa-nod">Node B</text>
+        <text x="30" y="161" text-anchor="middle" class="fa-nod">Node C</text>
+        <!-- Base grid cells — Node A -->
+        <rect x="60"  y="30" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="148" y="30" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="236" y="30" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="324" y="30" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="412" y="30" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <!-- Base grid cells — Node B -->
+        <rect x="60"  y="80" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="148" y="80" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="236" y="80" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="324" y="80" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="412" y="80" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <!-- Base grid cells — Node C -->
+        <rect x="60"  y="130" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="148" y="130" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="236" y="130" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="324" y="130" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <rect x="412" y="130" width="88" height="50" fill="#eee8db" stroke="#c9c0ae" stroke-width="1"/>
+        <!-- Slot 1 animation group: only A sends (green) -->
+        <g class="fa-s1">
+          <rect x="60" y="0" width="88" height="180" fill="#c68a1f" opacity="0.12"/>
+          <rect x="62" y="32" width="84" height="46" fill="#3d6b3a" rx="3"/>
+          <text x="104" y="63" text-anchor="middle" class="fa-ico" fill="white">&#10003;</text>
+        </g>
+        <!-- Slot 2 animation group: B and C collide (red) -->
+        <g class="fa-s2">
+          <rect x="148" y="0" width="88" height="180" fill="#c68a1f" opacity="0.12"/>
+          <rect x="150" y="82"  width="84" height="46" fill="#b04428" rx="3"/>
+          <rect x="150" y="132" width="84" height="46" fill="#b04428" rx="3"/>
+          <text x="192" y="113" text-anchor="middle" class="fa-ico" fill="white">&#9889;</text>
+          <text x="192" y="163" text-anchor="middle" class="fa-ico" fill="white">&#9889;</text>
+        </g>
+        <!-- Slot 3 animation group: empty -->
+        <g class="fa-s3">
+          <rect x="236" y="0" width="88" height="180" fill="#c68a1f" opacity="0.12"/>
+          <text x="280" y="63"  text-anchor="middle" class="fa-ico" fill="#a09585">&#8212;</text>
+          <text x="280" y="113" text-anchor="middle" class="fa-ico" fill="#a09585">&#8212;</text>
+          <text x="280" y="163" text-anchor="middle" class="fa-ico" fill="#a09585">&#8212;</text>
+        </g>
+        <!-- Slot 4 animation group: B retransmits (green) -->
+        <g class="fa-s4">
+          <rect x="324" y="0" width="88" height="180" fill="#c68a1f" opacity="0.12"/>
+          <rect x="326" y="82" width="84" height="46" fill="#3d6b3a" rx="3"/>
+          <text x="368" y="113" text-anchor="middle" class="fa-ico" fill="white">&#10003;</text>
+        </g>
+        <!-- Slot 5 animation group: C retransmits (green) -->
+        <g class="fa-s5">
+          <rect x="412" y="0" width="88" height="180" fill="#c68a1f" opacity="0.12"/>
+          <rect x="414" y="132" width="84" height="46" fill="#3d6b3a" rx="3"/>
+          <text x="456" y="163" text-anchor="middle" class="fa-ico" fill="white">&#10003;</text>
+        </g>
+        <!-- Summary -->
+        <text x="250" y="198" text-anchor="middle" class="fa-cap">Efficiency: 3 of 5 slots useful = 60% (low load). Theoretical maximum at high load: 1/e &#8776; 37%.</text>
+      </svg>
+      <figcaption><strong>Figure 4.</strong> Slotted ALOHA with three nodes and five time slots. The animation highlights one slot at a time: green = successful transmission, red = collision, grey = empty. Under low traffic the channel is used efficiently; under high load the collision rate rises and efficiency approaches the theoretical ceiling of 1/e ≈ 37%.</figcaption>
+    </figure>
+
+    <h4>CSMA — listen before you speak</h4>
+    <p>
+      The most obvious improvement: listen to the channel first. If nobody is talking, send. If someone is talking, wait. <strong>Carrier Sense Multiple Access</strong>. The polite conversational approach.
+    </p>
+    <p>
+      But even with carrier sensing, collisions can happen. Why? <em>Propagation delay</em>. Signals travel fast, but not infinitely fast. If node A starts transmitting, it takes a small fraction of a second before the signal reaches node B at the other end of the cable. During that time, B thinks the channel is idle. B also starts transmitting. When the signals finally meet — collision. The longer the cable, the larger the window for this kind of error.
+    </p>
+
+    <figure>
+      <svg id="fig-csma-prop" viewBox="0 0 520 265" xmlns="http://www.w3.org/2000/svg" role="img"
+           aria-label="Space-time diagram: Node A starts transmitting at t=0 (left). The signal propagates rightward. At t approximately 0.4 times the propagation time the signal has reached 40 percent of the cable. Node B hears nothing and starts transmitting. The signals meet and collide near the middle of the cable at t approximately 0.7 times the propagation time."
+           style="max-width:540px;width:100%;display:block;margin:0 auto;">
+        <defs>
+          <style>
+            #fig-csma-prop .cp-lbl { font-family:'IBM Plex Sans',sans-serif; font-size:12px; fill:#1a1612; font-weight:600; }
+            #fig-csma-prop .cp-ann { font-family:'IBM Plex Sans',sans-serif; font-size:10px; fill:#3d3530; }
+            #fig-csma-prop .cp-ax  { font-family:'IBM Plex Sans',sans-serif; font-size:10px; fill:#6b6257; }
+          </style>
+        </defs>
+        <!-- Time axis -->
+        <line x1="32" y1="55" x2="32" y2="244" stroke="#6b6257" stroke-width="1.5"/>
+        <polygon points="28,244 36,244 32,254" fill="#6b6257"/>
+        <text x="21" y="152" text-anchor="middle" transform="rotate(-90,21,152)" class="cp-ax">Time &#8595;</text>
+        <!-- Time ticks -->
+        <line x1="29" y1="62"  x2="35" y2="62"  stroke="#6b6257" stroke-width="1"/>
+        <text x="27" y="66"  text-anchor="end" class="cp-ax">0</text>
+        <line x1="29" y1="134" x2="35" y2="134" stroke="#6b6257" stroke-width="1" stroke-dasharray="2,2"/>
+        <text x="27" y="132" text-anchor="end" class="cp-ax">&#8776;0.4&#183;t</text>
+        <text x="27" y="142" text-anchor="end" class="cp-ax" font-size="8">prop</text>
+        <line x1="29" y1="242" x2="35" y2="242" stroke="#6b6257" stroke-width="1"/>
+        <text x="27" y="246" text-anchor="end" class="cp-ax">t<tspan dy="3" font-size="8">prop</tspan></text>
+        <!-- Cable -->
+        <line x1="85" y1="45" x2="405" y2="45" stroke="#1a1612" stroke-width="3" stroke-linecap="round"/>
+        <!-- Node A -->
+        <circle cx="85"  cy="45" r="8" fill="#2d4a7a"/>
+        <text x="85"  y="30" text-anchor="middle" class="cp-lbl" fill="#2d4a7a">Node A</text>
+        <!-- Node B -->
+        <circle cx="405" cy="45" r="8" fill="#2d4a7a"/>
+        <text x="405" y="30" text-anchor="middle" class="cp-lbl" fill="#2d4a7a">Node B</text>
+        <!-- Vertical dashed guides -->
+        <line x1="85"  y1="53" x2="85"  y2="248" stroke="#2d4a7a" stroke-width="1" stroke-dasharray="3,4" opacity="0.25"/>
+        <line x1="405" y1="53" x2="405" y2="248" stroke="#2d4a7a" stroke-width="1" stroke-dasharray="3,4" opacity="0.25"/>
+        <!-- Signal from A (blue solid): (85,62)→(309,188) -->
+        <line x1="85"  y1="62"  x2="309" y2="188" stroke="#2d4a7a" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- A signal faded past collision -->
+        <line x1="309" y1="188" x2="405" y2="242" stroke="#2d4a7a" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.3"/>
+        <!-- A sends at t=0 -->
+        <circle cx="85" cy="62" r="3.5" fill="#2d4a7a"/>
+        <text x="91" y="60" class="cp-ann" fill="#2d4a7a">A transmits (t = 0)</text>
+        <!-- A's signal front at t=0.4·t_prop: x=213, y=134 -->
+        <circle cx="213" cy="134" r="4" fill="#2d4a7a" opacity="0.65"/>
+        <!-- Gap indicator -->
+        <line x1="217" y1="134" x2="401" y2="134" stroke="#9b8e7e" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="307" y="128" text-anchor="middle" class="cp-ax">&#8212; signal not there yet &#8212;</text>
+        <!-- Signal from B (red solid): (405,134)→(309,188) -->
+        <line x1="405" y1="134" x2="309" y2="188" stroke="#b04428" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- B signal faded past collision -->
+        <line x1="309" y1="188" x2="85"  y2="242" stroke="#b04428" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.3"/>
+        <!-- B annotation to the right of B's start point -->
+        <circle cx="405" cy="134" r="3.5" fill="#b04428"/>
+        <text x="410" y="130" class="cp-ann" fill="#b04428">B hears nothing</text>
+        <text x="410" y="142" class="cp-ann" fill="#b04428">&#8212; transmits</text>
+        <!-- Collision burst at (309,188) — near middle of cable -->
+        <circle cx="309" cy="188" r="14" fill="#b04428" opacity="0.88"/>
+        <text x="309" y="193" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="15" font-weight="700" fill="white">!</text>
+        <text x="309" y="216" text-anchor="middle" class="cp-lbl" fill="#b04428">Collision!</text>
+      </svg>
+      <figcaption><strong>Figure 5.</strong> Space-time diagram of a CSMA collision. Node A starts transmitting at t = 0. The signal propagates rightward at finite speed. When the signal has covered about 40% of the cable (t ≈ 0.4·t<sub>prop</sub>), B hears nothing and assumes the channel is idle — and starts transmitting. The signals meet and collide near the middle of the cable. The longer the cable, the more time B has to start transmitting without knowing about A.</figcaption>
+    </figure>
+
+    <h4>CSMA/CD — and listen while you speak</h4>
+    <p>
+      The next improvement: detect the collision while it is happening, and abort the transmission. <strong>Collision Detection</strong>. Instead of completing a frame that is already ruined, you stop immediately, send a short "jam signal" so everyone understands what happened, and try again later. This saves a lot of time, especially on short cables.
+    </p>
+    <p>
+      Ethernet uses CSMA/CD. Here is the algorithm in broad strokes:
+    </p>
+    <ol>
+      <li>The NIC receives a datagram from the network layer and creates a frame.</li>
+      <li>It listens on the channel. If idle, it starts transmitting. If busy, it waits until it becomes idle.</li>
+      <li>If the entire frame goes through without collision — done.</li>
+      <li>If a collision is detected during transmission, the transmission is aborted and a jam signal is sent.</li>
+      <li>The NIC enters <em>binary exponential backoff</em>: after the <em>m</em>-th collision, a random number <code>K</code> is chosen from <code>{0, 1, …, 2ᵐ−1}</code>, and the node waits <code>K · 512</code> bit times before trying again. More collisions → longer expected wait time.</li>
+    </ol>
+
+    <div class="margin-note">
+      Binary exponential backoff is ingenious: when collisions are rare, the wait time is short. When they become frequent (many nodes competing), the wait time automatically increases, and the system calms itself down.
+    </div>
+
+    <div class="stepper" id="csmacd-stepper">
+      <div class="s-label">Interactive walkthrough — CSMA/CD step by step</div>
+      <div class="stage" id="csmacd-stage">
+        <h5 id="csmacd-title">Step 1 of 6</h5>
+        <div id="csmacd-body"></div>
+      </div>
+      <div class="controls">
+        <button id="csmacd-prev">&#8592; Previous</button>
+        <span class="progress" id="csmacd-progress">1 / 6</span>
+        <button id="csmacd-next">Next &#8594;</button>
+      </div>
+    </div>
+
+    <h3>Class 3 — Taking Turns</h3>
+    <p>
+      Try to get the best of both worlds. In <strong>polling</strong>, a master node sends an invitation to each slave node in turn: "Do you have something to send? Go ahead." In <strong>token passing</strong>, a special small message (token) is sent around in a ring between the nodes, and you may only send when you have the token.
+    </p>
+    <p>
+      These methods avoid both collisions and waste under low load. The downsides are polling overhead, latency, and — most critically — a single point of failure: lose the master node or lose the token, and everything stops. Bluetooth and legacy Token Ring use variants of this.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Protocol</th><th>Low load</th><th>High load</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>TDMA / FDMA</td><td>Poor (wastes slots)</td><td>Good (predictable)</td><td>Cellular, satellite</td></tr>
+        <tr><td>Slotted ALOHA</td><td>Good</td><td>Poor (37% max)</td><td>Historical; cable upstream requests</td></tr>
+        <tr><td>CSMA/CD</td><td>Very good</td><td>OK</td><td>Classic Ethernet (802.3)</td></tr>
+        <tr><td>CSMA/CA</td><td>Good</td><td>OK</td><td>WiFi (802.11)</td></tr>
+        <tr><td>Token passing</td><td>OK</td><td>Good</td><td>Token Ring, FDDI</td></tr>
+      </tbody>
+    </table>
+
+    <div class="quiz" data-quiz="2">
+      <div class="q-label">Knowledge Check</div>
+      <div class="q-text">Why can collisions occur in CSMA, even though each node listens before it sends?</div>
+      <div class="options">
+        <button class="option" data-correct="false">Because carrier sensing does not work on metallic cables.</button>
+        <button class="option" data-correct="true">Because propagation delay means a node may have started transmitting without another node having heard it yet.</button>
+        <button class="option" data-correct="false">Because the nodes do not have synchronized clocks.</button>
+        <button class="option" data-correct="false">Because CSMA only listens to its own transmissions, not others'.</button>
+      </div>
+      <div class="explanation">This is why Ethernet originally had an upper limit on cable length: the longer the cable, the larger the window during which two nodes both think the channel is idle and both start transmitting. The CSMA/CD algorithm is designed so that collisions must be detectable before a minimum-sized frame finishes transmitting — that is why Ethernet has a minimum frame size of 64 bytes.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="container">
+  <nav class="page-nav">
+    <a href="ethernet-svitsjer.html" class="next">
+      <span class="nav-label">Next →</span>
+      <span class="nav-title">Ethernet, Switches, and ARP</span>
+    </a>
+  </nav>
+</div>
+
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Spring 2026</p>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('.quiz').forEach(quiz => {
+  const buttons = quiz.querySelectorAll('.option');
+  const explanation = quiz.querySelector('.explanation');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const correct = btn.dataset.correct === 'true';
+      buttons.forEach(b => {
+        b.disabled = true;
+        if (b.dataset.correct === 'true') b.classList.add('correct');
+      });
+      if (!correct) btn.classList.add('incorrect');
+      if (explanation) explanation.classList.add('show');
+    });
+  });
+});
+
+document.querySelectorAll('.reveal').forEach(r => {
+  const btn = r.querySelector('button');
+  const ans = r.querySelector('.answer');
+  btn.addEventListener('click', () => {
+    ans.classList.toggle('show');
+    btn.textContent = ans.classList.contains('show') ? 'Hide answer' : 'Show answer';
+  });
+});
+
+(function() {
+  const steps = [
+    {
+      title: 'Step 1 — The starting point',
+      body: 'We have data D = 100100 (six bits) and a generator G = 1101 (four bits, so r = 3). The goal is to find three CRC bits R such that &lt;D,R&gt; is evenly divisible by G.'
+    },
+    {
+      title: 'Step 2 — Shift the data',
+      body: 'Append r = 3 zeros after the data: 100100 → 100100000. This is the same as multiplying by 2³. Now we have room to "subtract" G using XOR multiple times.'
+    },
+    {
+      title: 'Step 3 — First XOR',
+      body: 'Align G = 1101 with the first 1 in 100100000. XOR: 1001 ⊕ 1101 = 0100. Remainder: 0100 00000. Shift G one position to the right and continue.'
+    },
+    {
+      title: 'Step 4 — Iterate to the end',
+      body: 'After several XOR steps, we are left with 001 as the remainder. This is R — the three CRC bits.'
+    },
+    {
+      title: 'Step 5 — Send the frame',
+      body: 'The frame that goes on the cable is &lt;D,R&gt; = 100100001. The receiver divides this by the same G. If it divides evenly with remainder 0, all is well. Anything other than 0 means bits have flipped along the way.'
+    }
+  ];
+  let i = 0;
+  const title = document.getElementById('crc-title');
+  const body = document.getElementById('crc-body');
+  const prog = document.getElementById('crc-progress');
+  const prev = document.getElementById('crc-prev');
+  const next = document.getElementById('crc-next');
+  function render() {
+    title.textContent = steps[i].title;
+    body.innerHTML = steps[i].body;
+    prog.textContent = (i+1) + ' / ' + steps.length;
+    prev.disabled = i === 0;
+    next.disabled = i === steps.length - 1;
+  }
+  prev.addEventListener('click', () => { if (i > 0) { i--; render(); } });
+  next.addEventListener('click', () => { if (i < steps.length - 1) { i++; render(); } });
+  render();
+})();
+
+(function() {
+  const steps = [
+    {
+      title: 'Step 1 — NIC receives datagram',
+      body: `<div style="text-align:center;margin-bottom:10px">
+        <svg viewBox="0 0 240 100" width="220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="70" y="5"  width="100" height="32" rx="4" fill="#ddd5c3" stroke="#c9c0ae" stroke-width="1.5"/>
+          <text x="120" y="25" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="11" fill="#1a1612">Network layer</text>
+          <polygon points="115,42 125,42 120,54" fill="#6b6257"/>
+          <rect x="70" y="58" width="100" height="32" rx="4" fill="#2d4a7a" stroke="#1e3355" stroke-width="1.5"/>
+          <text x="120" y="78" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="11" fill="white">NIC</text>
+          <rect x="148" y="38" width="30" height="18" rx="2" fill="#c68a1f" stroke="#a0701a" stroke-width="1"/>
+          <text x="163" y="50" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="9" fill="white">DATA</text>
+        </svg>
+      </div>
+      <p>The NIC receives an IP packet from the network layer and wraps it in an Ethernet frame with source and destination MAC addresses, a length/type field, and a CRC checksum.</p>`
+    },
+    {
+      title: 'Step 2 — Listen on the channel',
+      body: `<div style="text-align:center;margin-bottom:10px">
+        <svg viewBox="0 0 260 80" width="220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="10" y="24" width="60" height="32" rx="4" fill="#2d4a7a" stroke="#1e3355" stroke-width="1.5"/>
+          <text x="40" y="44" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="11" fill="white">NIC</text>
+          <line x1="70" y1="40" x2="240" y2="40" stroke="#1a1612" stroke-width="3" stroke-linecap="round"/>
+          <text x="155" y="30" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#3d6b3a" font-weight="600">&#10003; Idle</text>
+          <line x1="110" y1="34" x2="200" y2="34" stroke="#3d6b3a" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/>
+        </svg>
+      </div>
+      <p>Carrier Sense: the NIC listens on the cable. No activity detected — the channel is idle. The NIC is ready to transmit the frame.</p>`
+    },
+    {
+      title: 'Step 3 — Transmit the frame',
+      body: `<div style="text-align:center;margin-bottom:10px">
+        <svg viewBox="0 0 260 80" width="220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="10" y="24" width="60" height="32" rx="4" fill="#2d4a7a" stroke="#1e3355" stroke-width="1.5"/>
+          <text x="40" y="44" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="11" fill="white">NIC</text>
+          <line x1="70" y1="40" x2="240" y2="40" stroke="#1a1612" stroke-width="3" stroke-linecap="round"/>
+          <rect x="80" y="30" width="50" height="20" rx="3" fill="#c68a1f" stroke="#a0701a" stroke-width="1"/>
+          <text x="105" y="43" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="9" fill="white">FRAME</text>
+          <polygon points="133,37 143,40 133,43" fill="#c68a1f"/>
+        </svg>
+      </div>
+      <p>The frame is sent onto the cable at full speed. Simultaneously the NIC listens to its own transmission (<em>Collision Detection</em>) — if the received signal differs from what it is sending, there is a collision.</p>`
+    },
+    {
+      title: 'Step 4 — Collision detected!',
+      body: `<div style="text-align:center;margin-bottom:10px">
+        <svg viewBox="0 0 260 80" width="220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="5"   y="24" width="55" height="32" rx="4" fill="#2d4a7a" stroke="#1e3355" stroke-width="1.5"/>
+          <text x="32"  y="44" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="white">NIC A</text>
+          <rect x="200" y="24" width="55" height="32" rx="4" fill="#2d4a7a" stroke="#1e3355" stroke-width="1.5"/>
+          <text x="227" y="44" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="white">NIC B</text>
+          <line x1="60" y1="40" x2="200" y2="40" stroke="#1a1612" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="130" cy="40" r="14" fill="#b04428" opacity="0.9"/>
+          <text x="130" y="45" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="14" font-weight="700" fill="white">!</text>
+          <text x="130" y="66" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="9" fill="#b04428" font-weight="600">jam signal</text>
+        </svg>
+      </div>
+      <p>Collision detected! The NIC aborts the transmission immediately and sends a 48-bit <strong>jam signal</strong> so all nodes on the segment register that a collision has occurred. The partial frame already sent is useless and discarded.</p>`
+    },
+    {
+      title: 'Step 5 — Binary exponential backoff',
+      body: `<div style="text-align:center;margin-bottom:10px">
+        <svg viewBox="0 0 260 85" width="220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="20" y="5" width="220" height="40" rx="5" fill="#eee8db" stroke="#c9c0ae" stroke-width="1.5"/>
+          <text x="130" y="20" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="11" fill="#1a1612">K &#8712; {0, 1, &#8230;, 2&#7511;&#8722;1}</text>
+          <text x="130" y="36" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#5a5248">wait K &#215; 512 bit times</text>
+          <text x="60"  y="62" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#3d3530">m=1: K&#8712;{0,1}</text>
+          <text x="130" y="62" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#3d3530">m=2: K&#8712;{0&#8211;3}</text>
+          <text x="200" y="62" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#3d3530">m=10: K&#8712;{0&#8211;1023}</text>
+          <text x="130" y="78" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="9" fill="#6b6257" font-style="italic">More collisions &#8594; longer expected wait</text>
+        </svg>
+      </div>
+      <p>After the <em>m</em>-th collision, a random integer K is chosen from {0, 1, …, 2<sup>m</sup>−1}. The NIC waits K · 512 bit times. This spreads retransmission attempts across time and reduces the probability of colliding again.</p>`
+    },
+    {
+      title: 'Step 6 — Try again',
+      body: `<div style="text-align:center;margin-bottom:10px">
+        <svg viewBox="0 0 260 80" width="220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="10" y="24" width="60" height="32" rx="4" fill="#2d4a7a" stroke="#1e3355" stroke-width="1.5"/>
+          <text x="40" y="44" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="11" fill="white">NIC</text>
+          <line x1="70" y1="40" x2="220" y2="40" stroke="#1a1612" stroke-width="3" stroke-linecap="round"/>
+          <rect x="80" y="30" width="50" height="20" rx="3" fill="#3d6b3a" stroke="#2a4d28" stroke-width="1"/>
+          <text x="105" y="43" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="9" fill="white">FRAME</text>
+          <polygon points="133,37 143,40 133,43" fill="#3d6b3a"/>
+          <circle cx="220" cy="40" r="10" fill="#3d6b3a" opacity="0.9"/>
+          <text x="220" y="44" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" font-weight="700" fill="white">&#10003;</text>
+        </svg>
+      </div>
+      <p>The NIC listens again (back to step 2). The channel is idle — the frame is transmitted successfully without collision. <strong>Done!</strong> If a new collision occurs, the collision counter is incremented and the backoff process repeats — up to a maximum of 10 attempts, after which the NIC gives up and reports an error.</p>`
+    }
+  ];
+  let j = 0;
+  const title2 = document.getElementById('csmacd-title');
+  const body2  = document.getElementById('csmacd-body');
+  const prog2  = document.getElementById('csmacd-progress');
+  const prev2  = document.getElementById('csmacd-prev');
+  const next2  = document.getElementById('csmacd-next');
+  function render2() {
+    title2.textContent = steps[j].title;
+    body2.innerHTML   = steps[j].body;
+    prog2.textContent = (j+1) + ' / ' + steps.length;
+    prev2.disabled = j === 0;
+    next2.disabled = j === steps.length - 1;
+  }
+  prev2.addEventListener('click', () => { if (j > 0) { j--; render2(); } });
+  next2.addEventListener('click', () => { if (j < steps.length - 1) { j++; render2(); } });
+  render2();
+})();
+</script>
+<script src="../../chat-widget.js"></script>
+<script src="../../lang-switch.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

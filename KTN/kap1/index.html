@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 1 — Datanett og Internett</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+<main data-chapter="Kapittel 1: Datanett og Internett">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Kapittel 1 · Datakommunikasjon</div>
+  <h1>Datanett og <em>Internett</em></h1>
+  <p class="lede">Hva er egentlig Internett? Hvordan flyttes data fra A til B, hva koster det i tid — og hvorfor er alt organisert i lag?</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Deler</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+  </ol>
+</div>
+</nav>
+
+<!-- ============ BIG PICTURE ============ -->
+<section id="overblikk">
+<div class="container">
+  <h2>Det store bildet</h2>
+  <p class="section-intro">Før du dykker inn i detaljene — her er kartet over terrenget.</p>
+
+  <p>Når du åpner Netflix, sender laptopen din små databiter — <strong>pakker</strong> — som reiser gjennom kanskje ti–femten rutere før de når en Netflix-server et helt annet sted i verden. Serveren sender videopakker tilbake, og de finner veien gjennom et helt annet sett med rutere. Alt dette skjer på noen titalls millisekunder, styrt av et sett med regler som kalles <strong>protokoller</strong>. Kapittel 1 handler om å forstå dette maskineriet på et overordnet nivå: hva er Internett bygget av, hvordan beveger data seg, og hvorfor er alt organisert slik det er?</p>
+
+  <div class="callout callout-green">
+    <span class="label">Analogien du trenger</span>
+    <p>Tenk på Internett som et <strong>postsystem</strong>. Husene dine og mine er <em>endesystemer</em> (hosts). Postkontorene er <em>rutere</em> som sorterer og videresender. Brevene er <em>pakker</em> — dataene delt opp i håndterlige biter med en adresselapp (header) foran. Og de felles reglene for hvordan man adresserer, frankerer og leverer post er <em>protokoller</em>. Du legger brevet i postkassen (socketen) og stoler på at systemet leverer — uten å vite hvilken rute det tar.</p>
+  </div>
+
+  <p>En avgjørende innsikt er at Internett bruker <strong>pakkesvitsjing</strong>, ikke linjesvitsjing. Det betyr at det aldri settes opp en dedikert forbindelse mellom deg og serveren — pakkene dine deler linkene med alle andre, og kapasiteten fordeles dynamisk. Dette er grunnen til at Internett kan betjene milliarder av brukere uten å reservere en linje for hver eneste samtale. Prisen er at forsinkelser kan variere og pakker kan gå tapt — men gevinsten i effektivitet er enorm.</p>
+
+  <p>For å håndtere all denne kompleksiteten er nettverkskommunikasjon organisert i <strong>fem lag</strong>, der hvert lag har én jobb og ikke bryr seg om detaljene i lagene under. Denne lagdelingen er selve grunnmuren som resten av kurset bygger på:</p>
+
+  <figure>
+    <svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" style="max-width:600px;margin:0 auto;display:block;">
+      <!-- Layer 5: Application -->
+      <rect x="140" y="16" width="400" height="48" rx="6" fill="#f4f1ea" stroke="#b04428" stroke-width="2"/>
+      <text x="200" y="45" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#b04428">5</text>
+      <text x="226" y="45" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Applikasjonslaget</text>
+      <text x="430" y="45" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">HTTP, SMTP, DNS</text>
+
+      <!-- Arrow -->
+      <line x1="340" y1="64" x2="340" y2="78" stroke="#c9c0ae" stroke-width="1.5" marker-end="url(#arrowDown)"/>
+
+      <!-- Layer 4: Transport -->
+      <rect x="140" y="78" width="400" height="48" rx="6" fill="#f4f1ea" stroke="#b04428" stroke-width="2"/>
+      <text x="200" y="107" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#b04428">4</text>
+      <text x="226" y="107" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Transportlaget</text>
+      <text x="430" y="107" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">TCP, UDP</text>
+
+      <!-- Arrow -->
+      <line x1="340" y1="126" x2="340" y2="140" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Layer 3: Network -->
+      <rect x="140" y="140" width="400" height="48" rx="6" fill="#d4dce8" stroke="#2d4a7a" stroke-width="2"/>
+      <text x="200" y="169" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#2d4a7a">3</text>
+      <text x="226" y="169" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Nettverkslaget</text>
+      <text x="430" y="169" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">IP, ICMP</text>
+
+      <!-- Arrow -->
+      <line x1="340" y1="188" x2="340" y2="202" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Layer 2: Link -->
+      <rect x="140" y="202" width="400" height="48" rx="6" fill="#d4e6d4" stroke="#3d6b3a" stroke-width="2"/>
+      <text x="200" y="231" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#3d6b3a">2</text>
+      <text x="226" y="231" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Lenkelaget</text>
+      <text x="430" y="231" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">Ethernet, WiFi</text>
+
+      <!-- Arrow -->
+      <line x1="340" y1="250" x2="340" y2="264" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Layer 1: Physical -->
+      <rect x="140" y="264" width="400" height="48" rx="6" fill="#e8e3d6" stroke="#1a1612" stroke-width="2"/>
+      <text x="200" y="293" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#1a1612">1</text>
+      <text x="226" y="293" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Fysisk lag</text>
+      <text x="430" y="293" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">Bits over kabel/radio</text>
+
+      <!-- Side labels -->
+      <text x="126" y="170" text-anchor="end" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#6b6257" transform="rotate(-90 126 170)">Protokollstabelen</text>
+
+      <!-- Right-side bracket with annotation -->
+      <line x1="554" y1="24" x2="568" y2="24" stroke="#c9c0ae" stroke-width="1.2"/>
+      <line x1="568" y1="24" x2="568" y2="120" stroke="#c9c0ae" stroke-width="1.2"/>
+      <line x1="554" y1="120" x2="568" y2="120" stroke="#c9c0ae" stroke-width="1.2"/>
+      <text x="578" y="68" font-family="'IBM Plex Sans', sans-serif" font-size="10" fill="#6b6257">Kun på</text>
+      <text x="578" y="80" font-family="'IBM Plex Sans', sans-serif" font-size="10" fill="#6b6257">endesystemer</text>
+
+      <line x1="554" y1="148" x2="568" y2="148" stroke="#c9c0ae" stroke-width="1.2"/>
+      <line x1="568" y1="148" x2="568" y2="304" stroke="#c9c0ae" stroke-width="1.2"/>
+      <line x1="554" y1="304" x2="568" y2="304" stroke="#c9c0ae" stroke-width="1.2"/>
+      <text x="578" y="218" font-family="'IBM Plex Sans', sans-serif" font-size="10" fill="#6b6257">Også i rutere</text>
+      <text x="578" y="230" font-family="'IBM Plex Sans', sans-serif" font-size="10" fill="#6b6257">og svitsjer</text>
+
+      <!-- Arrow marker definition -->
+      <defs>
+        <marker id="arrowDown" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+          <path d="M1,1 L4,6 L7,1" fill="none" stroke="#c9c0ae" stroke-width="1.2"/>
+        </marker>
+      </defs>
+    </svg>
+    <figcaption>Internettets fem-lags protokollstabel. Hvert lag har én oppgave og tilbyr tjenester til laget over. Applikasjons- og transportlaget finnes bare på endesystemer, mens de tre nederste lagene også finnes i rutere og svitsjer inne i nettverket.</figcaption>
+  </figure>
+
+  <div class="callout callout-blue">
+    <span class="label">Hvorfor betyr dette noe?</span>
+    <p>Alt du lærer i resten av kurset — HTTP, TCP, IP, Ethernet — er <em>ett lag i denne stabelen</em>. Når du forstår lagdelingen, forstår du også hvorfor kurset er bygd opp slik det er: vi starter øverst (applikasjoner du kjenner) og jobber oss nedover til bitene i kabelen. Kapittel 1 gir deg hele kartet; resten av kapitlene zoomer inn på hvert lag.</p>
+  </div>
+
+</div>
+</section>
+
+<!-- ============ SUBPAGE LIST ============ -->
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Deler</div>
+  <h2>Utforsk <em>kapittelet</em></h2>
+  <div class="subpage-list">
+    <a href="innhold.html" class="subpage-card">
+      <span class="sp-icon">1</span>
+      <div class="sp-info">
+        <div class="sp-title">Datanett og Internett</div>
+        <div class="sp-desc">Hva er Internett, nettverkets ytterkant og kjerne, forsinkelse og tap, protokollag, sikkerhet og historie</div>
+      </div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz">
+<div class="container">
+  <h2>Test deg selv</h2>
+  <p class="section-intro">Sjekk om du har forstått de viktigste konseptene fra dette kapittelet.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 1 · Lett</div>
+    <div class="q-text">Hva er forskjellen mellom pakkesvitsjing og linjesvitsjing?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Pakkesvitsjing deler kapasitet dynamisk mellom brukere, mens linjesvitsjing reserverer dedikert kapasitet per forbindelse. Pakkesvitsjing gir bedre ressursutnyttelse og betjener langt flere brukere totalt, men gir variabel forsinkelse og kan miste pakker under høy last.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 2 · Middels</div>
+    <div class="q-text">Hva definerer en nettverksprotokoll?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">En protokoll definerer meldingsformat, rekkefølge og handlinger ved sending og mottak.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 3 · Vanskelig</div>
+    <div class="q-text">Hva er rollen til endesystemer i Internett?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Endesystemer kjører applikasjoner og er kilder/mål for data, mens rutere bare videresender pakker.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 4 · Middels</div>
+    <div class="q-text">Forklar store-and-forward-prinsippet.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">En ruter må motta hele pakken før den kan sende den videre på neste lenke.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 5 · Lett</div>
+    <div class="q-text">Hvordan beregnes transmisjonsforsinkelse?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Transmisjonsforsinkelsen er L/R, altså pakkestørrelse i bits delt på linkhastigheten i bit/s. For eksempel tar en 1 Mbit pakke over en 10 Mbps lenke 0,1 sekunder å overføre fullt ut.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 6 · Vanskelig</div>
+    <div class="q-text">Hvordan beregnes propageringsforsinkelse?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Propageringsforsinkelsen er avstand delt på signalhastigheten i mediet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 7 · Middels</div>
+    <div class="q-text">Hvorfor er køforsinkelse vanskelig å forutsi?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Køforsinkelse varierer med momentan trafikkbelastning og antall pakker som allerede venter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 8 · Vanskelig</div>
+    <div class="q-text">Hva forteller trafikkintensiteten La/R om belastningen på en lenke?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">La/R måler hvor hardt en lenke belastes; når verdien nærmer seg 1, vokser køene kraftig og forsinkelsen eksploderer. Over 1 ankommer trafikk raskere enn lenken klarer å sende, og pakker må droppes kontinuerlig.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 9 · Lett</div>
+    <div class="q-text">Hva er en flaskehalslenke?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Flaskehalslenken er den med lavest kapasitet på ruten og begrenser ende-til-ende-gjennomstrømning.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 10 · Vanskelig</div>
+    <div class="q-text">Hva er statistisk multipleksing, og hvorfor gjør det pakkesvitsjing effektivt?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Statistisk multipleksing utnytter at brukere er aktive til ulike tider, så kapasitet kan deles effektivt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 11 · Middels</div>
+    <div class="q-text">Hvorfor skjer pakkedropp i rutere?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Pakker droppes når bufferen er full og nye pakker ankommer raskere enn de kan sendes ut.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 12 · Vanskelig</div>
+    <div class="q-text">Hvordan avdekker traceroute rutehopp langs en rute?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Traceroute øker TTL trinnvis: ved TTL=1 svarer første ruter med ICMP time exceeded, ved TTL=2 svarer andre ruter osv. Slik kartlegges hele ruten hopp for hopp med IP-adresse og forsinkelse til hvert hopp.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 13 · Lett</div>
+    <div class="q-text">Hva måler ping?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Ping måler rundturstid (RTT) mellom ICMP echo request og echo reply.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 14 · Middels</div>
+    <div class="q-text">Hvorfor brukes lagdeling i nettverksarkitektur?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Lagdeling isolerer kompleksitet, gjør design modulært og lar lag utvikles uavhengig.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 15 · Vanskelig</div>
+    <div class="q-text">Hva innebærer enkapsulering i protokollstakken?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Hvert lag legger til sin egen header (og eventuelt trailer) rundt data fra laget over — dette kalles enkapsulering. Transportlaget legger til TCP/UDP-header, nettverkslaget legger til IP-header og danner en pakke, og lenkelaget pakker alt inn i en ramme med MAC-adresser og feilkontroll (FCS).</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 16 · Middels</div>
+    <div class="q-text">Hva er et aksessnett?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Aksessnettet kobler endesystemet til første ruter hos ISP-en. Vanlige teknologier er DSL over telefonlinjer, kabelnett via koaksial, fiber til hjemmet (FTTH), og mobilnett (4G/5G). Teknologivalget påvirker kapasitet, symmetri og pris.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 17 · Lett</div>
+    <div class="q-text">Hvorfor er DSL-tilkobling ofte asymmetrisk?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">DSL tildeler typisk mer kapasitet nedstrøms enn oppstrøms fordi brukertrafikk ofte er nedlastningstung.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 18 · Vanskelig</div>
+    <div class="q-text">Hva betyr det at kabelnett er et delt medium?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Flere hus deler samme kanal, så brukerhastighet varierer med naboenes aktivitet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 19 · Middels</div>
+    <div class="q-text">Hvorfor brukes fiber i kjernen av Internett?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Fiber gir høy kapasitet, lav demping og god robusthet mot elektromagnetisk støy.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 20 · Vanskelig</div>
+    <div class="q-text">Hvordan er ISP-hierarkiet organisert?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Aksess-ISP-er kobles mot regionale ISP-er, som igjen kobles mot tier-1-nett med global dekning. ISP-er utveksler trafikk gjennom peering (bilateral, ofte uten betaling) eller betalt transitt. IXP-er er fysiske noder der mange ISP-er møtes for direkte trafikkutveksling.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 21 · Middels</div>
+    <div class="q-text">Hva er rollen til IXP-er (Internet Exchange Points)?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">IXP-er lar nettverk utveksle trafikk direkte, noe som reduserer kostnad og ofte forsinkelse.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 22 · Vanskelig</div>
+    <div class="q-text">Hva gjør et botnet i et DDoS-angrep?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Et botnet koordinerer mange kompromitterte maskiner for å oversvømme et mål med trafikk.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 23 · Lett</div>
+    <div class="q-text">Hva innebærer IP-spoofing?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">IP-spoofing er å sende pakker med forfalsket kildeadresse for å skjule eller forvirre avsenderidentitet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 24 · Middels</div>
+    <div class="q-text">Hvorfor holdes nettverksutstyr i Internetts kjerne enkelt?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Enkle dataplane-operasjoner i kjernen gir bedre skalerbarhet og høyere videresendingshastighet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 25 · Vanskelig</div>
+    <div class="q-text">Hva gir socket-grensesnittet applikasjoner?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Socket-grensesnittet lar applikasjoner sende/motta data over nett uten å implementere ruting selv.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Vår 2026</p>
+  </div>
+</footer>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script src="../quiz.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

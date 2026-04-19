@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 8 — Network Security</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../../en/" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; All chapters</a>
+  </div>
+</nav>
+<main data-chapter="Chapter 8: Network Security">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Chapter 8 · Security</div>
+  <h1>Network <em>Security</em></h1>
+  <p class="lede">How cryptography, digital signatures, TLS, IPsec, and firewalls work together to protect data traveling through a network full of potential attackers.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Overview</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Parts</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test yourself</a></li>
+  </ol>
+</div>
+</nav>
+
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Overview</div>
+  <h2>The big <em>picture</em></h2>
+  <p class="section-intro">Network security is about protecting data traveling through a network full of potential attackers — using four tools that each solve one specific problem.</p>
+
+  <p>In the textbook (Sec. 8.1), the <strong>CIA triad</strong> is a common frame: <strong>C</strong>onfidentiality (only authorized parties can read content), <strong>I</strong>ntegrity (content is authentic and unaltered), and <strong>A</strong>vailability (services are reachable for legitimate users). The four properties used in this chapter (confidentiality, authentication, message integrity, availability) align with CIA: authentication and integrity especially support the I dimension, while <em>denial-of-service (DoS)</em> attacks mainly target the A dimension.</p>
+
+  <p class="lead">Imagine you need to send a valuable diamond through a postal system full of thieves. You need: (1) a locked box that only the recipient can open (<em>encryption</em>), (2) a seal that shows if someone has opened the box en route (<em>integrity / MAC</em>), (3) a way to prove that it really is you who sent it (<em>authentication / digital signatures</em>), and (4) guards at the door who inspect every single package (<em>firewalls</em>). Each security tool solves one specific problem.</p>
+
+  <figure class="fig-frame">
+    <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#3d6b3a"/>
+        </marker>
+        <marker id="arrRust" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b04428"/>
+        </marker>
+      </defs>
+
+      <!-- Alice -->
+      <circle cx="90" cy="130" r="36" fill="#f4f1ea" stroke="#1a1612" stroke-width="2"/>
+      <text x="90" y="125" text-anchor="middle" font-family="Newsreader" font-size="18" font-weight="600" fill="#1a1612">Alice</text>
+      <text x="90" y="143" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">sender</text>
+
+      <!-- Bob -->
+      <circle cx="630" cy="130" r="36" fill="#f4f1ea" stroke="#1a1612" stroke-width="2"/>
+      <text x="630" y="125" text-anchor="middle" font-family="Newsreader" font-size="18" font-weight="600" fill="#1a1612">Bob</text>
+      <text x="630" y="143" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">receiver</text>
+
+      <!-- Secure channel -->
+      <line x1="140" y1="130" x2="580" y2="130" stroke="#3d6b3a" stroke-width="2.5" marker-end="url(#arr)"/>
+
+      <!-- Message packet on the line -->
+      <rect x="290" y="108" width="140" height="44" rx="6" fill="#e8e3d6" stroke="#3d6b3a" stroke-width="1.5"/>
+      <!-- Lock icon (confidentiality) -->
+      <rect x="308" y="120" width="14" height="12" rx="2" fill="#2d4a7a"/>
+      <path d="M310 120 v-5 a5,5 0 0 1 10,0 v5" fill="none" stroke="#2d4a7a" stroke-width="1.8"/>
+      <!-- Checkmark icon (integrity) -->
+      <circle cx="345" cy="130" r="8" fill="none" stroke="#3d6b3a" stroke-width="1.5"/>
+      <polyline points="339,130 343,134 351,125" fill="none" stroke="#3d6b3a" stroke-width="1.8"/>
+      <!-- Signature icon (authentication) -->
+      <text x="370" y="135" font-family="Newsreader" font-size="18" font-style="italic" fill="#b04428">✎</text>
+
+      <!-- Labels under the icons -->
+      <text x="315" y="163" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#2d4a7a">Confidentiality</text>
+      <text x="345" y="175" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#3d6b3a">Integrity</text>
+      <text x="395" y="163" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#b04428">Authentication</text>
+
+      <!-- Labels on top of message -->
+      <text x="360" y="100" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#3d6b3a">encrypted message</text>
+
+      <!-- Trudy (attacker) -->
+      <circle cx="360" cy="260" r="30" fill="#e8d4cd" stroke="#b04428" stroke-width="2"/>
+      <text x="360" y="255" text-anchor="middle" font-family="Newsreader" font-size="17" font-weight="600" fill="#b04428">Trudy</text>
+      <text x="360" y="272" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#b04428">attacker</text>
+
+      <!-- Trudy's attack lines -->
+      <path d="M 180 155 Q 260 240 330 255" stroke="#b04428" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#arrRust)"/>
+      <path d="M 540 155 Q 460 240 390 255" stroke="#b04428" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#arrRust)"/>
+      <text x="230" y="215" font-family="IBM Plex Mono" font-size="9" fill="#b04428">eavesdropping</text>
+      <text x="460" y="215" font-family="IBM Plex Mono" font-size="9" fill="#b04428">tampering</text>
+
+      <!-- Firewall -->
+      <rect x="560" y="30" width="60" height="20" rx="3" fill="#b04428" opacity="0.15" stroke="#b04428" stroke-width="1"/>
+      <text x="590" y="44" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" font-weight="600" fill="#b04428">Firewall</text>
+      <line x1="590" y1="50" x2="590" y2="90" stroke="#b04428" stroke-width="1" stroke-dasharray="3 2"/>
+    </svg>
+    <figcaption>Alice sends an encrypted, integrity-protected, and authenticated message to Bob. Trudy (the attacker) sits in the middle and attempts to eavesdrop or tamper, but encryption, MAC, and digital signatures protect the message. A firewall at Bob's end filters unwanted traffic.</figcaption>
+  </figure>
+
+  <div class="callout callout-green">
+    <span class="label">Real-world example</span>
+    <p>When you see the padlock in your browser on ntnu.no, it means TLS is active. The browser and server have completed a <em>handshake</em> where they agreed on encryption keys — and now everything you send is encrypted so that no one on the WiFi network can read it.</p>
+  </div>
+
+  <div class="callout">
+    <span class="label">The toolbox — four layers of security</span>
+    <p><strong>Symmetric encryption</strong> (e.g. AES) — fast, but requires both parties to share the same secret key.</p>
+    <p><strong>Public key cryptography</strong> — solves key distribution and digital signatures; the curriculum omits detailed RSA derivations, but the key-pair idea is central to TLS and secure email.</p>
+    <p><strong>Message integrity and digital signatures</strong> (including HMAC and hash-plus-signature) — ensures content is unaltered and the sender can be verified.</p>
+    <p><strong>Firewalls</strong> (Sec. 8.9.1) — stateless and stateful packet filtering, application gateways, and ACL rules that control which traffic is allowed through.</p>
+  </div>
+</div>
+</section>
+
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Parts</div>
+  <h2>Explore the <em>chapter</em></h2>
+  <div class="subpage-list">
+    <a href="kryptografi.html" class="subpage-card">
+      <span class="sp-icon">8a</span>
+      <div class="sp-info"><div class="sp-title">Cryptography and integrity</div><div class="sp-desc">Symmetric and public key cryptography, message integrity, and digital signatures</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="protokoller-brannmur.html" class="subpage-card">
+      <span class="sp-icon">8b</span>
+      <div class="sp-info"><div class="sp-title">Protocols and firewalls</div><div class="sp-desc">Secure email, TLS, IPsec, wireless security, and firewalls</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<section id="quiz">
+<div class="container">
+  <h2>Test yourself</h2>
+  <p class="section-intro">Check whether you have understood the most important concepts from this chapter.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 1 · Easy</div>
+    <div class="q-text">Which statement best describes the CIA triad?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Confidentiality, integrity, and availability are the foundational goals of information security.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 2 · Medium</div>
+    <div class="q-text">In practice, which statement about symmetric encryption is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Symmetric encryption is fast and suitable for bulk data with a shared secret key.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 3 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of asymmetric encryption is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Asymmetric cryptography uses key pairs and is useful for key exchange and signatures.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 4 · Medium</div>
+    <div class="q-text">In practice, which statement about hybrid encryption is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Hybrid schemes use asymmetric methods for key exchange and symmetric methods for data encryption.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 5 · Easy</div>
+    <div class="q-text">Which statement best describes AES?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">AES is a symmetric block cipher used widely in modern protocols.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 6 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of RSA/ECC keys is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The private key remains secret, while the public key can be shared for verification and key agreement.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 7 · Medium</div>
+    <div class="q-text">In practice, which statement about hash functions is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A cryptographic hash gives a short fingerprint that changes dramatically with tiny input changes.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 8 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of a Message Authentication Code (MAC) is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A MAC provides integrity and authentication between parties sharing a secret key.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 9 · Easy</div>
+    <div class="q-text">Which statement best describes digital signatures?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Digital signatures provide verifiable sender authentication and non-repudiation.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 10 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of certificates and CAs is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A certificate binds identity to a public key through a signature from a trusted CA.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 11 · Medium</div>
+    <div class="q-text">In practice, which statement about the TLS handshake is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The TLS handshake establishes crypto parameters and shared session keys before application data is sent.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 12 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of session keys is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Session keys are short-lived keys used for efficient encryption of one connection.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 13 · Easy</div>
+    <div class="q-text">Which statement best describes Perfect Forward Secrecy?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">PFS ensures compromise of long-term keys does not reveal past sessions.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 14 · Medium</div>
+    <div class="q-text">In practice, which statement about salted password hashes is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Salts prevent equal passwords from producing equal hashes and weaken precomputed-table attacks.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 15 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of stateless packet filtering is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Stateless filtering matches packets against rules without flow history context.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 16 · Medium</div>
+    <div class="q-text">In practice, which statement about stateful firewalls is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A stateful firewall tracks connection state and can dynamically permit return traffic.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 17 · Easy</div>
+    <div class="q-text">Which statement best describes IDS versus IPS?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">IDS detects and alerts, while IPS can actively block suspicious traffic.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 18 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the DDoS mechanism is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">DDoS uses many distributed sources to overload targets and make filtering harder.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 19 · Medium</div>
+    <div class="q-text">In practice, which statement about phishing is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Phishing manipulates users into revealing secrets via convincing but fake messages/sites.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 20 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of man-in-the-middle attacks is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">MITM places an attacker in the traffic path for eavesdropping, modification, or injection.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 21 · Medium</div>
+    <div class="q-text">In practice, which statement about replay attacks is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Replay attacks reuse valid messages later to trick systems into accepting stale actions.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 22 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of nonces and timestamps is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Unique nonces/timestamps provide freshness and reduce replay risk.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 23 · Easy</div>
+    <div class="q-text">Which statement best describes DNS spoofing?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">DNS spoofing tries to make clients resolve wrong IPs and contact attacker-controlled targets.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 24 · Medium</div>
+    <div class="q-text">In practice, which statement about least privilege is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Least privilege restricts access to what is necessary and limits blast radius on compromise.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 25 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of defense in depth is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Multiple independent security layers keep systems resilient even if one control fails.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer><div class="container"><div class="ornament">&#10043; &#10043; &#10043;</div><p>NTNU · TTM4100 · Spring 2026</p></div></footer>
+<script src="../../quiz.js"></script>
+<script src="../../chat-widget.js"></script>
+<script src="../../lang-switch.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

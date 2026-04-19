@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 3 — Transportlaget</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+<main data-chapter="Kapittel 3: Transportlaget">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Kapittel 3 · Transportlaget</div>
+  <h1>Transport<em>laget</em></h1>
+  <p class="lede">Fra enkel multipleksing og UDP til pålitelig TCP, metningskontroll og QUIC.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Deler</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+  </ol>
+</div>
+</nav>
+
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Overblikk</div>
+  <h2>Det store <em>bildet</em></h2>
+  <p class="section-intro">Transportlaget bygger bro mellom det upålitelige nettverket og applikasjonene som krever orden og garantier.</p>
+
+  <p class="dropcap">Transportlaget er som forskjellen mellom å sende et <strong>postkort</strong> og et <strong>rekommandert brev</strong>. Et postkort er raskt og billig — du skriver det, putter det i postkassen, og håper det kommer frem. Du får aldri vite om mottakeren fikk det. Et rekommandert brev koster mer innsats (kvittering, sporing, signatur ved mottak), men du <em>vet</em> at det kom frem. I nettverksverdenen er UDP postkortet og TCP det rekommanderte brevet.</p>
+
+  <p>Nettverkslaget (IP) leverer pakker mellom maskiner — men det gir ingen garantier. Pakker kan forsvinne, komme i feil rekkefølge, eller dupliseres. Transportlaget sitter oppå IP og tilbyr to vidt forskjellige tjenester til applikasjonene: <strong>UDP</strong> legger bare til portnumre (slik at riktig prosess får pakken) og en enkel sjekksum, men arver ellers IP sin «best effort»-leveranse. <strong>TCP</strong> legger til pålitelig levering, rekkefølge-garanti, flytkontroll og metningskontroll — alt det IP mangler.</p>
+
+  <figure>
+    <svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg" style="max-width:720px;">
+      <!-- Host A -->
+      <rect x="40" y="30" width="200" height="280" rx="8" fill="#f4f1ea" stroke="#c9c0ae" stroke-width="1.5"/>
+      <text x="140" y="22" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="12" font-weight="600" fill="#1a1612">Vert A</text>
+      <rect x="60" y="50" width="160" height="44" rx="4" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="140" y="77" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#6b6257">Applikasjon</text>
+      <rect x="60" y="110" width="160" height="54" rx="4" fill="#e8d4cd" stroke="#b04428" stroke-width="1.5"/>
+      <text x="140" y="133" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="600" fill="#b04428">Transportlaget</text>
+      <text x="140" y="150" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#b04428">UDP / TCP</text>
+      <rect x="60" y="180" width="160" height="44" rx="4" fill="#d4dce8" stroke="#2d4a7a" stroke-width="1"/>
+      <text x="140" y="207" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#2d4a7a">Nettverkslaget (IP)</text>
+      <rect x="60" y="240" width="160" height="44" rx="4" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="140" y="267" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#6b6257">Lenke + fysisk</text>
+
+      <!-- Host B -->
+      <rect x="480" y="30" width="200" height="280" rx="8" fill="#f4f1ea" stroke="#c9c0ae" stroke-width="1.5"/>
+      <text x="580" y="22" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="12" font-weight="600" fill="#1a1612">Vert B</text>
+      <rect x="500" y="50" width="160" height="44" rx="4" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="580" y="77" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#6b6257">Applikasjon</text>
+      <rect x="500" y="110" width="160" height="54" rx="4" fill="#e8d4cd" stroke="#b04428" stroke-width="1.5"/>
+      <text x="580" y="133" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="600" fill="#b04428">Transportlaget</text>
+      <text x="580" y="150" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#b04428">UDP / TCP</text>
+      <rect x="500" y="180" width="160" height="44" rx="4" fill="#d4dce8" stroke="#2d4a7a" stroke-width="1"/>
+      <text x="580" y="207" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#2d4a7a">Nettverkslaget (IP)</text>
+      <rect x="500" y="240" width="160" height="44" rx="4" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="580" y="267" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#6b6257">Lenke + fysisk</text>
+
+      <!-- UDP arrow (top, simple one-way) -->
+      <line x1="220" y1="120" x2="480" y2="120" stroke="#3d6b3a" stroke-width="2" stroke-dasharray="6,4"/>
+      <polygon points="480,120 470,115 470,125" fill="#3d6b3a"/>
+      <text x="350" y="112" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="10" font-weight="600" fill="#3d6b3a">UDP: «fire and forget»</text>
+
+      <!-- TCP arrows (bottom, bidirectional with ACKs) -->
+      <line x1="220" y1="145" x2="480" y2="145" stroke="#2d4a7a" stroke-width="2"/>
+      <polygon points="480,145 470,140 470,150" fill="#2d4a7a"/>
+      <line x1="480" y1="155" x2="220" y2="155" stroke="#b04428" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <polygon points="220,155 230,150 230,160" fill="#b04428"/>
+      <text x="350" y="173" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="10" font-weight="600" fill="#2d4a7a">TCP: data + ACK (pålitelig)</text>
+
+      <!-- Network layer connection -->
+      <line x1="220" y1="202" x2="480" y2="202" stroke="#c9c0ae" stroke-width="1.5" stroke-dasharray="3,3"/>
+      <text x="350" y="220" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#6b6257">IP: «best effort» — ingen garantier</text>
+    </svg>
+    <figcaption>Transportlaget sitter mellom applikasjonen og nettverkslaget. UDP sender data rett av gårde uten å vente på svar. TCP bygger en pålitelig toveis-forbindelse med kvitteringer (ACK) og retransmisjon.</figcaption>
+  </figure>
+
+  <div class="callout callout-green">
+    <span class="label">Når brukes hva?</span>
+    <p>Når du laster ned en fil, brukes TCP fordi hver eneste byte må komme frem i riktig rekkefølge. Når du snakker på Discord, brukes UDP fordi det er viktigere at lyden kommer raskt enn at hvert eneste lydpakke kommer frem — en tapt pakke gir et lite hakk, men en forsinket pakke gjør samtalen ubrukelig.</p>
+  </div>
+
+  <p>Kapittelet bygger seg opp lag for lag: først multipleksing og UDP (det enkle), deretter prinsippene bak pålitelig dataoverføring (rdt-protokollene), så TCP med alt den innebærer, og til slutt metningskontroll — mekanismene som hindrer Internett i å kollapse under sin egen trafikk.</p>
+</div>
+</section>
+
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Deler</div>
+  <h2>Utforsk <em>kapittelet</em></h2>
+  <div class="subpage-list">
+    <a href="transport-udp.html" class="subpage-card">
+      <span class="sp-icon">3a</span>
+      <div class="sp-info"><div class="sp-title">Tjenester, mux/demux og UDP</div><div class="sp-desc">Transportlagets rolle, multipleksing og demultipleksing, UDP-segmenter og sjekksummen</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="palitelig-dataoverforing.html" class="subpage-card">
+      <span class="sp-icon">3b</span>
+      <div class="sp-info"><div class="sp-title">Pålitelig dataoverføring</div><div class="sp-desc">rdt-protokollene, pipelining, Go-Back-N og Selective Repeat</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="tcp.html" class="subpage-card">
+      <span class="sp-icon">3c</span>
+      <div class="sp-info"><div class="sp-title">TCP</div><div class="sp-desc">Pålitelig dataoverføring, TCP-segmenter, flytkontroll, håndtrykk og forbindelsesstyring</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="congestion.html" class="subpage-card">
+      <span class="sp-icon">3d</span>
+      <div class="sp-info"><div class="sp-title">Metningskontroll og evolusjon</div><div class="sp-desc">Slow start, AIMD, TCP Reno/Tahoe/CUBIC, rettferdighet og QUIC</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<section id="quiz">
+<div class="container">
+  <h2>Test deg selv</h2>
+  <p class="section-intro">Sjekk om du har forstått de viktigste konseptene fra dette kapittelet.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 1 · Lett</div>
+    <div class="q-text">Hva er multiplexing og demultiplexing i transportlaget?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Portnumre brukes til å levere data til riktig prosess på riktig vert.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 2 · Middels</div>
+    <div class="q-text">Hva er størrelsen på UDP-headeren, og hva inneholder den?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">UDP-headeren er 8 byte, noe som gir lav protokolloverhead.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 3 · Vanskelig</div>
+    <div class="q-text">Hva er begrensningene ved enkel sjekksumdeteksjon?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Sjekksum oppdager mange feil, men kan i sjeldne tilfeller overse bestemte bitmønstre.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 4 · Middels</div>
+    <div class="q-text">Forklar stop-and-wait-prinsippet.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Stop-and-wait tillater kun én utestående pakke før avsender må vente på ACK.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 5 · Lett</div>
+    <div class="q-text">Hvorfor øker pipelining overføringseffektiviteten?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Pipelining holder flere pakker i flyt samtidig og reduserer tomgang mellom RTT-er.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 6 · Vanskelig</div>
+    <div class="q-text">Hva skjer i Go-Back-N ved pakketap?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Go-Back-N sender den tapte pakken og alle etterfølgende pakker i vinduet på nytt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 7 · Middels</div>
+    <div class="q-text">Hva skjer i Selective Repeat ved pakketap?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Selective Repeat retransmitterer kun de manglende pakkene og bufferer resten.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 8 · Vanskelig</div>
+    <div class="q-text">Hva er rollen til sekvensnumre i pålitelig dataoverføring?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Sekvensnumre gjør det mulig å oppdage duplikater og rekonstruere riktig rekkefølge.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 9 · Lett</div>
+    <div class="q-text">Hva er kumulative ACK-er i TCP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Et ACK-nummer bekrefter at alle bytes før nummeret er mottatt korrekt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 10 · Vanskelig</div>
+    <div class="q-text">Forklar treveis håndtrykk (three-way handshake) i TCP.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Treveis håndtrykk: klient sender SYN (med eget ISN), server svarer med SYN-ACK (med serverens ISN og ACK på klientens), klient bekrefter med ACK. Etter dette er sekvensnumre synkronisert i begge retninger og forbindelsen er klar til dataoverføring.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 11 · Middels</div>
+    <div class="q-text">Hva er flytkontroll i TCP, og hvordan fungerer rwnd?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Mottakeren annonserer rwnd for å hindre at avsender oversvømmer mottaksbufferen.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 12 · Vanskelig</div>
+    <div class="q-text">Hva er cwnd, og hvilken rolle spiller det i køkontroll?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Avsender begrenser sendevindu med cwnd for å unngå overbelastning i nettverket.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 13 · Lett</div>
+    <div class="q-text">Forklar slow start i TCP.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Slow start starter cwnd på 1 MSS og dobles for hvert RTT (én økning per mottatt ACK) — altså eksponentiell vekst. Fasen avsluttes når cwnd når ssthresh-terskelen eller ved pakketap, og TCP går over til lineær congestion avoidance.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 14 · Middels</div>
+    <div class="q-text">Hva skjer i TCP under congestion avoidance-fasen?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I congestion avoidance øker cwnd lineært, omtrent 1 MSS per RTT.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 15 · Vanskelig</div>
+    <div class="q-text">Hva er AIMD-prinsippet i TCP-køkontroll?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">AIMD (Additive Increase, Multiplicative Decrease): cwnd økes lineært med 1 MSS per RTT (additiv), men halveres ved tap (multiplikativ). Dette konvergerer mot rettferdig kapasitetsdeling mellom samtidige forbindelser på samme flaskehals.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 16 · Middels</div>
+    <div class="q-text">Hvordan reagerer klassisk TCP Reno på en timeout?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Ved timeout settes cwnd lavt igjen og forbindelsen går tilbake til forsiktig oppstart.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 17 · Lett</div>
+    <div class="q-text">Hva indikerer tre duplikat-ACK-er i TCP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Tre duplikat-ACK-er tolkes som sannsynlig tap og utløser fast retransmit før timeout.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 18 · Vanskelig</div>
+    <div class="q-text">Forklar fast recovery i TCP Reno.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Etter fast retransmit (utløst av tre duplikat-ACK) setter TCP Reno ssthresh til cwnd/2 og cwnd til ssthresh+3, og fortsetter i congestion avoidance i stedet for å starte slow start på nytt. Forbindelsen holder høyere gjennomstrømning enn ved timeout.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 19 · Middels</div>
+    <div class="q-text">Hva er forholdet mellom MTU og MSS?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">MSS er nyttelaststørrelsen TCP kan sende uten IP-fragmentering gitt aktuell MTU.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 20 · Vanskelig</div>
+    <div class="q-text">Hvordan estimerer TCP RTT for retransmisjonsstimeren?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">TCP bruker glattet RTT og varians for å sette en robust retransmisjonstimer.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 21 · Middels</div>
+    <div class="q-text">Hva betyr det at TCP-sekvensnumre er byte-orienterte?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Sekvensnummeret peker på første byte i segmentets nyttelast, ikke på pakketeller.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 22 · Vanskelig</div>
+    <div class="q-text">Hva er head-of-line blocking i TCP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Tap av ett segment kan blokkere levering av senere data selv om de allerede er mottatt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 23 · Lett</div>
+    <div class="q-text">Hvordan reduserer QUIC head-of-line blocking?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">QUIC bruker uavhengige strømmer slik at tap i én strøm ikke stopper alle andre.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 24 · Middels</div>
+    <div class="q-text">Hva er forskjellen mellom well-known porter og ephemeral porter?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Servere lytter ofte på velkjente porter, mens klienter bruker midlertidige ephemeral porter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 25 · Vanskelig</div>
+    <div class="q-text">Hva er en pseudo-header i transportsjekksummen?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Pseudo-headeren binder kontrollsummen til IP-adressene og protokollfeltet for ekstra beskyttelse.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Vår 2026</p>
+  </div>
+</footer>
+<script src="../quiz.js"></script>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

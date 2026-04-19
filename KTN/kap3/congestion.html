@@ -1,0 +1,1167 @@
+﻿<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 3b — Metningskontroll og evolusjon</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="./" class="nav-back">&larr; Kapittel 3</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster&#x2026;" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+
+<main data-chapter="Kapittel 3: Metningskontroll og evolusjon">
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">Kapittel 3 · Transportlaget</div>
+    <h1>Metningskontroll<br>og <em>evolusjon</em></h1>
+    <p class="sub">Hvordan tusenvis av TCP-forbindelser deler et begrenset nettverk uten å kollapse det — fra slow start til CUBIC og QUIC.</p>
+    <nav class="toc">
+      <a href="#intro"><span>00</span> Metningskontroll — hvorfor?</a>
+      <a href="#slowstart"><span>01</span> Slow start</a>
+      <a href="#aimd"><span>02</span> AIMD og congestion avoidance</a>
+      <a href="#fastrecovery"><span>03</span> Fast recovery og Reno vs. Tahoe</a>
+      <a href="#cubic"><span>04</span> TCP CUBIC</a>
+      <a href="#fairness"><span>05</span> Rettferdighet</a>
+      <a href="#quic"><span>06</span> QUIC og evolusjon</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ============ INTRO ============ -->
+<section id="intro">
+  <div class="container">
+    <div class="badge">00 · Motivasjon</div>
+    <h2>Hvorfor <em>metningskontroll</em>?</h2>
+    <p class="section-intro">Flow control beskytter én mottaker. Metningskontroll beskytter det delte nettverket mellom alle sendere.</p>
+
+    <p class="lead">Tenk deg en motorvei der hver sjåfør bestemmer sin egen fart. Uten noen form for regulering — trafikklys, fartsgrenser, påkjøringsramper — vil veien til slutt gå i lås. Metningskontroll i TCP er trafikklyset: en mekanisme som lar sende ren justere farten sin basert på hvor fullt nettverket virker å være, uten at noen sentral myndighet styrer det.</p>
+
+    <h3>To vinduer, én begrensning</h3>
+    <p>TCP-senderen styres av <em>to</em> vinduer som begge legger begrensninger:</p>
+
+    <table class="compare">
+      <thead><tr><th>Vindu</th><th>Hva det beskytter</th></tr></thead>
+      <tbody>
+        <tr><td>rwnd</td><td><strong>Receive window</strong> — satt av mottakeren i TCP-headeren. Beskytter mottakerens buffer mot overflyt.</td></tr>
+        <tr><td>cwnd</td><td><strong>Congestion window</strong> — vedlikeholdt av senderen lokalt, usynlig i headeren. Beskytter nettverket mot overbelastning.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Regelen er enkel:</p>
+    <div class="box insight">
+      <div class="label">Senderens lov</div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:15px;text-align:center;padding:12px 0">
+        LastByteSent − LastByteAcked &le; min(cwnd, rwnd)
+      </p>
+      <p>Senderen kan aldri ha mer data «in flight» enn den minste av de to vinduene. I praksis, når nettverket er flaskehalsen, er <code>cwnd &lt; rwnd</code>, og det er cwnd som styrer.</p>
+    </div>
+
+    <p>TCPs senderrate blir da omtrent:</p>
+    <div class="box solution">
+      <div class="label">Senderrate</div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:16px;text-align:center;padding:8px 0">
+        rate &asymp; cwnd / RTT &nbsp;bytes/sek
+      </p>
+    </div>
+
+    <div class="margin-note">
+      <strong>cwnd er usynlig</strong>
+      Merk at <code>rwnd</code> annonseres i TCP-headeren og kan observeres i en pakkefangst. <code>cwnd</code> derimot eksisterer bare internt hos senderen — den er aldri synlig på tråden.
+    </div>
+
+    <h3>Bottleneck-lenken</h3>
+    <p>Når TCP øker sendraten, er det til slutt én lenke i stien som blir mettet — <strong>bottleneck-lenken</strong>. Ruterens utgangskø fyller seg opp, og pakker begynner å gå tapt. Nøkkelinnsikten:</p>
+    <div class="box insight">
+      <div class="label">To innsikter om bottleneck</div>
+      <p><strong>1.</strong> Å øke sendraten utover bottleneck-kapasiteten gir <em>ikke</em> høyere gjennomstrømning — det gir bare mer pakketap.</p>
+      <p><strong>2.</strong> Å øke sendraten utover bottleneck-kapasiteten <em>øker</em> RTT, fordi pakker venter lenger i køen.</p>
+      <p style="margin-top:12px;font-weight:600;color:var(--ink)">Målet: «Keep the end-end pipe just full, but not fuller.»</p>
+    </div>
+
+    <h3>To tilnærminger til metningskontroll</h3>
+    <p>Det finnes to fundamentalt forskjellige måter å angripe metningsproblemet på:</p>
+
+    <table class="compare">
+      <thead><tr><th>Tilnærming</th><th>Hvordan det fungerer</th></tr></thead>
+      <tbody>
+        <tr><td>End-to-end</td><td>Nettverket gir <strong>ingen eksplisitt tilbakemelding</strong> om metning. Senderen må selv utlede tilstanden — basert på observert tap (timeout eller dupliserte ACK-er) og forsinkelse. <em>TCP bruker denne tilnærmingen.</em></td></tr>
+        <tr><td>Nettverksassistert</td><td>Rutere gir <strong>eksplisitt tilbakemelding</strong> til senderen om metningsnivået — for eksempel via spesielle kontrollmeldinger, eller ved å sette bits i pakkeheaderen som signaliserer at en lenke nærmer seg metning.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Internettets TCP har tradisjonelt vært rent end-to-end: IP-laget gir ingen hjelp, og senderen er overlatt til seg selv. All informasjon om nettverkets tilstand må utledes indirekte — fra ACK-er som uteblir, fra forsinkelser som øker, eller fra pakker som forsvinner. Det er nettopp dette som gjør TCP-metningskontroll til et så elegant og utfordrende problem.</p>
+  </div>
+</section>
+
+<!-- ============ SLOW START ============ -->
+<section id="slowstart">
+  <div class="container">
+    <div class="badge">01 · Slow start</div>
+    <h2>Eksponentiell <em>opptrapping</em></h2>
+    <p class="section-intro">Navnet er misvisende — slow start er faktisk den raskeste fasen av TCP. Vinduet dobles hver RTT.</p>
+
+    <p class="lead">Når en TCP-forbindelse nettopp er opprettet, vet senderen ingenting om nettverkets kapasitet. Å sende for mye umiddelbart kan forårsake metning. Å sende for lite kaster bort tid. Løsningen er å starte forsiktig og <em>doble</em> sendraten for hver RTT til man treffer en grense.</p>
+
+    <h3>Mekanismen</h3>
+    <div class="box solution">
+      <div class="label">Slow start-algoritmen</div>
+      <p><strong>1.</strong> Start med <code>cwnd = 1 MSS</code>.<br>
+      <strong>2.</strong> For <em>hver mottatte ACK</em>, øk <code>cwnd</code> med 1 MSS: <code>cwnd = cwnd + MSS</code>.<br>
+      <strong>3.</strong> Effekten: cwnd dobles per RTT (eksponentiell vekst).</p>
+    </div>
+
+    <h3>Eksempel</h3>
+    <p>Med <code>MSS = 1500 bytes</code> og <code>RTT = 200 ms</code>:</p>
+    <table class="compare">
+      <thead><tr><th>RTT</th><th>cwnd</th><th>Segmenter sendt</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>1 MSS</td><td>1</td></tr>
+        <tr><td>1</td><td>2 MSS</td><td>2</td></tr>
+        <tr><td>2</td><td>4 MSS</td><td>4</td></tr>
+        <tr><td>3</td><td>8 MSS</td><td>8</td></tr>
+        <tr><td>4</td><td>16 MSS</td><td>16</td></tr>
+      </tbody>
+    </table>
+    <p>Initiell rate: <code>1500 / 0.2 = 7.5 kB/s</code>. Etter 4 RTT-er: <code>24 000 / 0.2 = 120 kB/s</code>. Eksponentiell vekst rammer raskt opp til tilgjengelig kapasitet.</p>
+
+    <h3>Når slutter slow start?</h3>
+    <p>Slow start avsluttes ved ett av tre hendelser:</p>
+    <ul style="list-style:none;padding:0;margin:24px 0">
+      <li style="padding:12px 0;border-bottom:1px dotted var(--line)"><strong style="color:var(--rust)">Timeout</strong> — cwnd settes tilbake til 1 MSS, <code>ssthresh = cwnd/2</code>, og slow start starter på nytt.</li>
+      <li style="padding:12px 0;border-bottom:1px dotted var(--line)"><strong style="color:var(--rust)">cwnd &ge; ssthresh</strong> — overgang til <em>congestion avoidance</em> (lineær vekst).</li>
+      <li style="padding:12px 0"><strong style="color:var(--rust)">3 dupliserte ACKs</strong> — overgang til <em>fast recovery</em>.</li>
+    </ul>
+
+    <div class="margin-note">
+      <strong>ssthresh</strong>
+      <code>ssthresh</code> (slow start threshold) er en variabel som husker omtrent hvor det gikk galt sist. Den starter typisk på en høy verdi (f.eks. 64 KB) og halveres ved hvert tap. Den markerer grensen mellom eksponentiell og lineær vekst.
+    </div>
+
+    <div class="quiz" data-correct="2">
+      <div class="qlabel">Sjekk forståelsen</div>
+      <h4>Under slow start med cwnd = 4 MSS sender TCP 4 segmenter og mottar 4 ACKs. Hva blir ny cwnd?</h4>
+      <div class="opts">
+        <button class="opt" data-i="0">5 MSS (lineær økning)</button>
+        <button class="opt" data-i="1">6 MSS</button>
+        <button class="opt" data-i="2">8 MSS (dobling)</button>
+        <button class="opt" data-i="3">16 MSS</button>
+      </div>
+      <div class="feedback"><strong>Riktig.</strong> I slow start økes cwnd med 1 MSS for <em>hver ACK</em>. Med 4 ACKs: 4 + 4 = 8 MSS. Cwnd dobles per RTT.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AIMD ============ -->
+<section id="aimd">
+  <div class="container">
+    <div class="badge">02 · Congestion avoidance</div>
+    <h2>Additive increase, <em>multiplicative</em> decrease</h2>
+    <p class="section-intro">Når cwnd har nådd ssthresh, skifter TCP fra eksponentiell til forsiktig lineær vekst — og halverer brutalt ved tap.</p>
+
+    <p class="lead">AIMD (Additive Increase, Multiplicative Decrease) er kjernen i TCPs metningskontroll. Ideen er vakker i sin asymmetri: voks sakte oppover, kutt raskt nedover. Denne asymmetrien gir stabilitet og rettferdighet — egenskaper som ren eksponentiell vekst aldri kunne gitt.</p>
+
+    <h3>Additive increase</h3>
+    <p>I congestion avoidance-fasen øker cwnd med <strong>1 MSS per RTT</strong> — ikke per ACK som i slow start. Formelen per ACK er:</p>
+    <div class="box solution">
+      <div class="label">Congestion avoidance — per ACK</div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:15px;text-align:center;padding:8px 0">
+        cwnd = cwnd + MSS &times; (MSS / cwnd)
+      </p>
+      <p>Siden det kommer omtrent <code>cwnd/MSS</code> ACKs per RTT, gir dette en total økning på 1 MSS per RTT — lineær vekst.</p>
+    </div>
+
+    <h3>Multiplicative decrease</h3>
+    <p>Ved pakketap halverer TCP vinduet:</p>
+    <div class="box problem">
+      <div class="label">Ved tap</div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:15px">
+        ssthresh = cwnd / 2<br>
+        cwnd = ssthresh &nbsp;(ved 3 dup-ACKs, TCP Reno)<br>
+        cwnd = 1 MSS &nbsp;(ved timeout, alle varianter)
+      </p>
+    </div>
+
+    <h3>Sagtann-mønsteret</h3>
+    <p>Resultatet er det karakteristiske sagtannmønsteret: cwnd vokser lineært oppover, faller brått ved tap, vokser lineært igjen. TCP «sonderer» stadig etter mer båndbredde.</p>
+
+    <figure>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg">
+          <text x="10" y="20" font-family="IBM Plex Sans" font-size="11" fill="#6b6257">cwnd (KB)</text>
+          <text x="650" y="245" font-family="IBM Plex Sans" font-size="11" fill="#6b6257">tid</text>
+
+          <line x1="50" y1="20" x2="50" y2="220" stroke="#c9c0ae" stroke-width="1"/>
+          <line x1="50" y1="220" x2="680" y2="220" stroke="#c9c0ae" stroke-width="1"/>
+
+          <polyline points="50,200 130,100 135,160 210,60 215,130 300,40 305,120 390,30 395,115 480,25 485,112 570,20 575,110 660,15" fill="none" stroke="#b04428" stroke-width="2.5"/>
+
+          <text x="90" y="165" font-family="IBM Plex Mono" font-size="9" fill="#3d6b3a">additive increase</text>
+          <text x="130" y="140" font-family="IBM Plex Mono" font-size="9" fill="#b04428">loss!</text>
+          <line x1="132" y1="100" x2="132" y2="155" stroke="#b04428" stroke-width="1" stroke-dasharray="3,2"/>
+        </svg>
+      </div>
+      <figcaption>AIMD-sagtannen. Lineær oppgang, brå halvering ved tap, lineær oppgang igjen. TCP prøver stadig å finne den rette sendraten.</figcaption>
+    </figure>
+
+    <h3>Regneeksempel: congestion avoidance</h3>
+    <div class="box insight">
+      <div class="label">Eksempel</div>
+      <p>Anta <code>cwnd = 3000 bytes</code> og <code>MSS = 1500 bytes</code>. Det betyr 2 segmenter i flight, altså 2 ACKs per RTT.</p>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:13px;margin-top:12px">
+        ACK 1: cwnd = 3000 + 1500&times;(1500/3000) = 3750<br>
+        ACK 2: cwnd = 3750 + 1500&times;(1500/3750) = 4350
+      </p>
+      <p style="margin-top:8px">Netto økning over hele RTT-en: omtrent 1 MSS (fra 3000 til ~4500). Lineær vekst, som forventet.</p>
+    </div>
+
+    <div class="quiz" data-correct="0">
+      <div class="qlabel">Sjekk forståelsen</div>
+      <h4>I congestion avoidance med cwnd = 10 MSS, hvor mye vokser cwnd på én RTT?</h4>
+      <div class="opts">
+        <button class="opt" data-i="0">1 MSS</button>
+        <button class="opt" data-i="1">10 MSS (dobling)</button>
+        <button class="opt" data-i="2">2 MSS</button>
+        <button class="opt" data-i="3">0.1 MSS</button>
+      </div>
+      <div class="feedback"><strong>Riktig.</strong> I congestion avoidance er veksten alltid 1 MSS per RTT, uavhengig av cwnd-størrelsen. Det er nettopp dette som gjør den lineær.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAST RECOVERY ============ -->
+<section id="fastrecovery">
+  <div class="container">
+    <div class="badge">03 · Fast recovery</div>
+    <h2>Reno vs. <em>Tahoe</em></h2>
+    <p class="section-intro">Ikke alle pakketap er like alvorlige. Tre dupliserte ACKs betyr at noe fortsatt kommer frem — og TCP kan reagere mildere.</p>
+
+    <p class="lead">Det er en vesentlig forskjell mellom en timeout og tre dupliserte ACKs. En timeout betyr: «Jeg har ikke hørt noe som helst på lenge — nettverket er kanskje helt nede.» Tre dupliserte ACKs betyr: «Ett segment gikk tapt, men andre segmenter <em>kommer frem</em> — for mottakeren sender jo ACKs.» TCP Reno utnytter denne forskjellen.</p>
+
+    <h3>TCP Tahoe (den opprinnelige)</h3>
+    <p>TCP Tahoe (1988) behandler alle tap likt:</p>
+    <div class="box problem">
+      <div class="label">Tahoe — ved ethvert tap</div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:14px">
+        ssthresh = cwnd / 2<br>
+        cwnd = 1 MSS<br>
+        Start slow start på nytt
+      </p>
+    </div>
+
+    <h3>TCP Reno (forbedringen)</h3>
+    <p>TCP Reno (1990) differensierer:</p>
+    <div class="box solution">
+      <div class="label">Reno — ved 3 dupliserte ACKs</div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:14px">
+        ssthresh = cwnd / 2<br>
+        cwnd = ssthresh + 3 MSS<br>
+        Gå til <strong>fast recovery</strong>
+      </p>
+    </div>
+    <div class="box problem">
+      <div class="label">Reno — ved timeout</div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:14px">
+        ssthresh = cwnd / 2<br>
+        cwnd = 1 MSS<br>
+        Start slow start på nytt
+      </p>
+    </div>
+
+    <h3>Hva skjer i fast recovery?</h3>
+    <p>Under fast recovery øker cwnd med 1 MSS for hver <em>dupliserte</em> ACK som ankommer (disse tyder på at etterfølgende segmenter kommer frem). Når en <strong>ny ACK</strong> ankommer (som bekrefter det retransmitterte segmentet), avsluttes fast recovery:</p>
+    <div class="box solution">
+      <div class="label">Ny ACK i fast recovery</div>
+      <p style="font-family:'IBM Plex Mono',monospace;font-size:14px">
+        cwnd = ssthresh<br>
+        Gå til congestion avoidance
+      </p>
+    </div>
+
+    <h3>Sammenligning</h3>
+    <table class="compare">
+      <thead><tr><th>Hendelse</th><th>TCP Tahoe</th><th>TCP Reno</th></tr></thead>
+      <tbody>
+        <tr><td>Timeout</td><td>cwnd &rarr; 1 MSS, slow start</td><td>cwnd &rarr; 1 MSS, slow start</td></tr>
+        <tr><td>3 dup-ACKs</td><td>cwnd &rarr; 1 MSS, slow start</td><td>cwnd &rarr; ssthresh+3, fast recovery</td></tr>
+      </tbody>
+    </table>
+
+    <div id="reno-tahoe-widget" aria-label="Interaktiv visualisering: TCP Reno vs. Tahoe congestion control">
+
+      <!-- Nav row -->
+      <div class="rtw-nav">
+        <button id="rtw-prev" class="rtw-btn" disabled aria-label="Forrige steg">&#8592; Forrige</button>
+        <div class="rtw-progress">
+          <div class="rtw-progress-bar"><div id="rtw-bar" class="rtw-progress-fill"></div></div>
+          <span id="rtw-step-label">Steg 1 av 7</span>
+        </div>
+        <button id="rtw-next" class="rtw-btn" aria-label="Neste steg">Neste &#8594;</button>
+      </div>
+
+      <!-- Stat boxes -->
+      <div class="rtw-stats">
+        <div class="rtw-stat">
+          <div class="rtw-stat-label">Tid (RTT)</div>
+          <div id="rtw-stat-time" class="rtw-stat-val">0–4</div>
+        </div>
+        <div class="rtw-stat rtw-stat-reno">
+          <div class="rtw-stat-label">&#9644; TCP Reno (cwnd)</div>
+          <div id="rtw-stat-reno" class="rtw-stat-val">1 → 10 MSS</div>
+        </div>
+        <div class="rtw-stat rtw-stat-tahoe">
+          <div class="rtw-stat-label">&#9548; TCP Tahoe (cwnd)</div>
+          <div id="rtw-stat-tahoe" class="rtw-stat-val">1 → 10 MSS</div>
+        </div>
+      </div>
+
+      <!-- Graph -->
+      <div class="rtw-graph-wrap">
+        <svg id="rtw-svg" viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Graf: cwnd over tid for TCP Reno og TCP Tahoe">
+          <!-- Axes -->
+          <line x1="60" y1="15" x2="60" y2="250" stroke="#c9c0ae" stroke-width="1.5"/>
+          <line x1="60" y1="250" x2="690" y2="250" stroke="#c9c0ae" stroke-width="1.5"/>
+          <text x="10" y="14" font-family="IBM Plex Sans" font-size="11" fill="#6b6257">cwnd (MSS)</text>
+          <text x="655" y="265" font-family="IBM Plex Sans" font-size="11" fill="#6b6257">tid (RTT)</text>
+
+          <!-- Y-axis ticks: log scale. cwnd=1→y=250, cwnd=10→y≈112, cwnd=20→y=70 -->
+          <line x1="55" y1="250" x2="60" y2="250" stroke="#c9c0ae" stroke-width="1"/>
+          <text x="50" y="254" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="end">1</text>
+          <line x1="55" y1="112" x2="60" y2="112" stroke="#c9c0ae" stroke-width="1"/>
+          <text x="50" y="116" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="end">10</text>
+          <line x1="55" y1="70" x2="60" y2="70" stroke="#c9c0ae" stroke-width="1"/>
+          <text x="50" y="74" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="end">20</text>
+
+          <!-- ssthresh reference line at cwnd=10 → y≈112 -->
+          <line id="rtw-ssthresh" x1="60" y1="112" x2="690" y2="112" stroke="#c9c0ae" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="63" y="108" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">ssthresh=10</text>
+
+          <!-- 3 dup-ACKs event marker at t=9 → x=375 (hidden until step 3) -->
+          <line id="rtw-event" x1="375" y1="20" x2="375" y2="250" stroke="#2d4a7a" stroke-width="1.5" stroke-dasharray="4,3" opacity="0"/>
+          <text id="rtw-event-label" x="379" y="32" font-family="IBM Plex Mono" font-size="9" fill="#2d4a7a" opacity="0">3 dup-ACKs</text>
+
+          <!-- Legend -->
+          <line x1="540" y1="30" x2="560" y2="30" stroke="#b04428" stroke-width="2.5"/>
+          <text x="564" y="34" font-family="IBM Plex Mono" font-size="10" fill="#b04428" font-weight="600">TCP Reno</text>
+          <line x1="540" y1="50" x2="560" y2="50" stroke="#a39886" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="564" y="54" font-family="IBM Plex Mono" font-size="10" fill="#a39886">TCP Tahoe</text>
+
+          <!-- Dynamic paths rendered by JS -->
+          <path id="rtw-shared-path" d="" fill="none" stroke="#3d3832" stroke-width="2.5"/>
+          <path id="rtw-tahoe-path" d="" fill="none" stroke="#a39886" stroke-width="2" stroke-dasharray="6,3"/>
+          <path id="rtw-reno-path" d="" fill="none" stroke="#b04428" stroke-width="2.5"/>
+
+          <!-- Annotations (hidden until relevant step) -->
+          <text id="rtw-ann-fastrecovery" x="0" y="0" font-family="IBM Plex Mono" font-size="9" fill="#b04428" opacity="0">fast recovery</text>
+          <text id="rtw-ann-slowstart-shared" x="75" y="238" font-family="IBM Plex Mono" font-size="9" fill="#6b6257" opacity="0">slow start</text>
+          <text id="rtw-ann-ca-shared" x="200" y="82" font-family="IBM Plex Mono" font-size="9" fill="#6b6257" opacity="0">cong. avoidance</text>
+          <text id="rtw-ann-slowstart-tahoe" x="0" y="0" font-family="IBM Plex Mono" font-size="9" fill="#a39886" opacity="0">slow start</text>
+          <text id="rtw-ann-ca-reno" x="0" y="0" font-family="IBM Plex Mono" font-size="9" fill="#b04428" opacity="0">cong. avoidance</text>
+        </svg>
+      </div>
+
+      <!-- Explanation box -->
+      <div class="rtw-explain">
+        <div id="rtw-explain-title" class="rtw-explain-title"></div>
+        <p id="rtw-explain-body" class="rtw-explain-body"></p>
+      </div>
+    </div>
+
+    <p>Reno unngår den kostbare turen tilbake til 1 MSS ved dupliserte ACKs — noe som kan spare mange RTT-er med lav gjennomstrømning.</p>
+
+    <script>
+    (function() {
+      // Coordinate mapping (log scale)
+      // cwnd=1 → y=250, cwnd=10 → y=160, cwnd=20 → y=70
+      // Time: x = 60 + t*35  (RTT 0→x=60, RTT 1→x=95, ..., RTT 9→x=375, RTT 17→x=655)
+      function xOf(t) { return 60 + t * 35; }
+      function yOf(cwnd) {
+        // Log scale anchored: cwnd=1→y=250, cwnd=20→y=70
+        // y = 250 - (log(cwnd)/log(20)) * 180
+        if (cwnd <= 1) return 250;
+        if (cwnd >= 20) return 70;
+        return 250 - (Math.log(cwnd) / Math.log(20)) * 180;
+      }
+      function pt(t, cwnd) { return xOf(t) + ',' + yOf(cwnd); }
+
+      // Shared slow start + CA path: t0→cwnd1 up through t9→cwnd20
+      // Slow start: 0→1, 1→2, 2→4, 3→8, 4→10 (hits ssthresh)
+      // CA: 5→11, 6→12, 7→13 (skip; just linear), actually:
+      // Slow start doubles: cwnd 1,2,4,8 then hits ssthresh=10 at t=4
+      // CA +1/RTT: t4→10, t5→11, t6→12, t7→13, t8→14... wait spec says t9→20
+      // Let me re-read: "CA linearly up to (9, 20)" so +2/RTT? cwnd 10,12,14,16,18,20 over t4..t9
+      // Actually spec says "Congestion avoidance: tid 5-9, cwnd 10→20" so +2/RTT
+      // That's a simplification for visual clarity. Let's go with that.
+      const sharedPts = [
+        [0,1],[1,2],[2,4],[3,8],[4,10],[5,12],[6,14],[7,16],[8,18],[9,20]
+      ];
+
+      // Tahoe after event: falls to (9,1) then slow start: (9,1),(10,2),(11,4),(12,8),(13,10),(14,12)...
+      // Actually per spec step 6: (9,1)→(10,2)→(11,4), step 7 continues to ssthresh=10 then CA
+      const tahoePts = [
+        [9,1],[10,2],[11,4],[12,8],[13,10],[14,12],[15,14],[16,16],[17,18]
+      ];
+
+      // Reno after event:
+      // Step 5: (9,20)→(9,13) then plateau (9,13)→(10,13)
+      // Step 6: (10,13)→(10,10)
+      // Step 7: (10,10) CA linearly: (11,11),(12,12),...(17,17)
+      const renoPts = [
+        [9,20],[9,13],[10,13],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17]
+      ];
+
+      function makePath(pts) {
+        if (!pts.length) return '';
+        return 'M' + pts.map(p => pt(p[0],p[1])).join('L');
+      }
+
+      const steps = [
+        {
+          // Step 1: Slow start, shared curve 0→4
+          time: '0–4', reno: '1 → 10 MSS', tahoe: '1 → 10 MSS',
+          shared: sharedPts.slice(0, 5), // t0→t4
+          tahoeExtra: [], renoExtra: [],
+          event: false,
+          fastRecovery: false,
+          annSharedSS: true, annSharedCA: false, annTahoeSS: false, annRenoCA: false,
+          title: 'Steg 1 — Slow start',
+          body: 'Begge protokoller starter med cwnd = 1 MSS og dobler for hver RTT. Eksponentiell vekst er effektiv for raskt å finne nettverkets kapasitet. Når cwnd når ssthresh = 10, bytter begge til congestion avoidance. Her er Reno og Tahoe helt identiske — det er ingen grunn til å skille dem ennå.'
+        },
+        {
+          // Step 2: CA, shared curve 4→9
+          time: '5–9', reno: '10 → 20 MSS', tahoe: '10 → 20 MSS',
+          shared: sharedPts, // t0→t9
+          tahoeExtra: [], renoExtra: [],
+          event: false,
+          fastRecovery: false,
+          annSharedSS: true, annSharedCA: true, annTahoeSS: false, annRenoCA: false,
+          title: 'Steg 2 — Congestion avoidance',
+          body: 'Etter ssthresh-knekket vokser cwnd forsiktig med +2 MSS per RTT. Knekket i kurven ved cwnd = 10 er pedagogisk viktig: det markerer faseskiftet fra eksplosiv til forsiktig vekst. Begge protokoller tenker seg om — de leter etter mer båndbredde uten å bruke for mye.'
+        },
+        {
+          // Step 3: Event marker appears
+          time: '9', reno: '20 MSS', tahoe: '20 MSS',
+          shared: sharedPts,
+          tahoeExtra: [], renoExtra: [],
+          event: true,
+          fastRecovery: false,
+          annSharedSS: true, annSharedCA: true, annTahoeSS: false, annRenoCA: false,
+          title: 'Steg 3 — 3 dupliserte ACKs!',
+          body: 'Tap er oppdaget. Mottakeren sender samme ACK tre ganger — ett segment er borte, men nettverket lever. Begge protokoller setter ssthresh = cwnd/2 = 10. Grafen endrer seg ikke ennå — ta deg tid til å registrere hva som utløser det som skjer videre.'
+        },
+        {
+          // Step 4: Tahoe falls to 1
+          time: '9', reno: '20 MSS', tahoe: '1 MSS',
+          shared: sharedPts,
+          tahoeExtra: [[9,20],[9,1]], renoExtra: [],
+          event: true,
+          fastRecovery: false,
+          annSharedSS: true, annSharedCA: true, annTahoeSS: false, annRenoCA: false,
+          title: 'Steg 4 — Tahoe: tilbake til 1',
+          body: 'Tahoe er brutal. Alt som er bygget opp — 20 MSS over 9 RTT-er — er borte på et øyeblikk. cwnd settes til 1 MSS og slow start starter helt på nytt. Tahoe skiller ikke mellom tap via timeout og via dupliserte ACKs: begge behandles som katastrofe. Reno-linjen røres ikke — den bestemmer seg ennå.'
+        },
+        {
+          // Step 5: Reno fast recovery at 13
+          time: '9–10', reno: '13 MSS', tahoe: '1 MSS',
+          shared: sharedPts,
+          tahoeExtra: [[9,20],[9,1]], renoExtra: [[9,20],[9,13],[10,13]],
+          event: true,
+          fastRecovery: true,
+          annSharedSS: true, annSharedCA: true, annTahoeSS: false, annRenoCA: false,
+          title: 'Steg 5 — Reno: fast recovery',
+          body: 'Reno tenker seg om. Tre dupliserte ACKs betyr at tre pakker fortsatt er ute i nettverket — det er altså plass til mer data. cwnd settes til ssthresh + 3 = 13 MSS (ikke 10!). Det tapte segmentet sendes på nytt. Reno venter én RTT i fast recovery mens Tahoe allerede er på vei opp fra 1 MSS.'
+        },
+        {
+          // Step 6: Reno deflates to 10, Tahoe starts climbing
+          time: '10–11', reno: '10 MSS', tahoe: '2 MSS',
+          shared: sharedPts,
+          tahoeExtra: [[9,20],[9,1],[10,2],[11,4]], renoExtra: [[9,20],[9,13],[10,13],[10,10]],
+          event: true,
+          fastRecovery: false,
+          annSharedSS: true, annSharedCA: true, annTahoeSS: true, annRenoCA: false,
+          title: 'Steg 6 — Reno: deflasjon, Tahoe: slow start',
+          body: 'Den nye ACK-en ankommer og bekrefter det retransmitterte segmentet. Fast recovery avsluttes: cwnd deflateres fra 13 til ssthresh = 10. Herfra starter Reno congestion avoidance direkte — ingen tur tilbake til 1. Tahoe er på vei opp igjen, men er langt bak med cwnd = 2 MSS.'
+        },
+        {
+          // Step 7: Full picture — Reno wins
+          time: '10–17', reno: '10 → 17 MSS', tahoe: '2 → 14 MSS',
+          shared: sharedPts,
+          tahoeExtra: [[9,20],[9,1],[10,2],[11,4],[12,8],[13,10],[14,12],[15,14],[16,16],[17,18]],
+          renoExtra: [[9,20],[9,13],[10,13],[10,10],[11,11],[12,12],[13,13],[14,14],[15,15],[16,16],[17,17]],
+          event: true,
+          fastRecovery: false,
+          annSharedSS: true, annSharedCA: true, annTahoeSS: true, annRenoCA: true,
+          title: 'Steg 7 — Reno vinner kappløpet',
+          body: 'Konklusjonen er visuelt åpenbar: den røde linjen ligger konsekvent over den grå. Reno henter aldri inn det tapte ved å starte fra bunnen — det er simpelthen unødvendig når nettverket fortsatt lever. Fast recovery koster én RTT; Tahoes slow-start-tur koster mange. For høyhastighets- og langdistanseforbindelser er forskjellen dramatisk.'
+        }
+      ];
+
+      let current = 0;
+
+      const prevBtn = document.getElementById('rtw-prev');
+      const nextBtn = document.getElementById('rtw-next');
+      const stepLabel = document.getElementById('rtw-step-label');
+      const bar = document.getElementById('rtw-bar');
+      const statTime = document.getElementById('rtw-stat-time');
+      const statReno = document.getElementById('rtw-stat-reno');
+      const statTahoe = document.getElementById('rtw-stat-tahoe');
+      const sharedPath = document.getElementById('rtw-shared-path');
+      const tahoePath = document.getElementById('rtw-tahoe-path');
+      const renoPath = document.getElementById('rtw-reno-path');
+      const eventLine = document.getElementById('rtw-event');
+      const eventLabel = document.getElementById('rtw-event-label');
+      const annFR = document.getElementById('rtw-ann-fastrecovery');
+      const annSS = document.getElementById('rtw-ann-slowstart-shared');
+      const annCA = document.getElementById('rtw-ann-ca-shared');
+      const annTahoeSS = document.getElementById('rtw-ann-slowstart-tahoe');
+      const annRenoCA = document.getElementById('rtw-ann-ca-reno');
+      const explainTitle = document.getElementById('rtw-explain-title');
+      const explainBody = document.getElementById('rtw-explain-body');
+
+      function render(s) {
+        stepLabel.textContent = 'Steg ' + (s+1) + ' av 7';
+        bar.style.width = ((s+1)/7*100) + '%';
+        prevBtn.disabled = s === 0;
+        nextBtn.disabled = s === 6;
+
+        const step = steps[s];
+        statTime.textContent = step.time;
+        statReno.textContent = step.reno;
+        statTahoe.textContent = step.tahoe;
+
+        sharedPath.setAttribute('d', makePath(step.shared));
+        tahoePath.setAttribute('d', step.tahoeExtra.length ? makePath(step.tahoeExtra) : '');
+        renoPath.setAttribute('d', step.renoExtra.length ? makePath(step.renoExtra) : '');
+
+        const ev = step.event ? '1' : '0';
+        eventLine.setAttribute('opacity', ev);
+        eventLabel.setAttribute('opacity', ev);
+
+        annFR.setAttribute('opacity', step.fastRecovery ? '1' : '0');
+        if (step.fastRecovery) {
+          // Position near (9,13) plateau
+          annFR.setAttribute('x', String(xOf(9)+4));
+          annFR.setAttribute('y', String(yOf(13)-5));
+        }
+
+        annSS.setAttribute('opacity', step.annSharedSS ? '1' : '0');
+        annCA.setAttribute('opacity', step.annSharedCA ? '1' : '0');
+
+        annTahoeSS.setAttribute('opacity', step.annTahoeSS ? '1' : '0');
+        if (step.annTahoeSS) {
+          annTahoeSS.setAttribute('x', String(xOf(9)+4));
+          annTahoeSS.setAttribute('y', String(yOf(2)-5));
+        }
+
+        annRenoCA.setAttribute('opacity', step.annRenoCA ? '1' : '0');
+        if (step.annRenoCA) {
+          annRenoCA.setAttribute('x', String(xOf(11)));
+          annRenoCA.setAttribute('y', String(yOf(11)-6));
+        }
+
+        explainTitle.textContent = step.title;
+        explainBody.textContent = step.body;
+      }
+
+      prevBtn.addEventListener('click', function() { if (current > 0) { current--; render(current); }});
+      nextBtn.addEventListener('click', function() { if (current < 6) { current++; render(current); }});
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowRight' && current < 6) { current++; render(current); }
+        if (e.key === 'ArrowLeft' && current > 0) { current--; render(current); }
+      });
+
+      render(0);
+    })();
+    </script>
+    </div>
+
+    <p>Reno unngår den kostbare turen tilbake til 1 MSS ved dupliserte ACKs — noe som kan spare mange RTT-er med lav gjennomstrømning.</p>
+
+    <div class="quiz" data-correct="1">
+      <div class="qlabel">Sjekk forståelsen</div>
+      <h4>TCP Reno registrerer 3 dupliserte ACKs mens cwnd = 20 MSS. Hva skjer?</h4>
+      <div class="opts">
+        <button class="opt" data-i="0">cwnd settes til 1 MSS og slow start begynner</button>
+        <button class="opt" data-i="1">ssthresh settes til 10, cwnd til 13 MSS, fast recovery starter</button>
+        <button class="opt" data-i="2">cwnd dobles til 40 MSS</button>
+        <button class="opt" data-i="3">cwnd halveres til 10 MSS og congestion avoidance begynner direkte</button>
+      </div>
+      <div class="feedback"><strong>Riktig.</strong> ssthresh = 20/2 = 10. cwnd = ssthresh + 3 = 13 MSS. Reno går til fast recovery i stedet for slow start.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CUBIC ============ -->
+<section id="cubic">
+  <div class="container">
+    <div class="badge">04 · TCP CUBIC</div>
+    <h2>Raskere tilbake med <em>kubisk</em> funksjon</h2>
+    <p class="section-intro">AIMD er rettferdig, men langsom. CUBIC bruker en smartere kurve for å utnytte kapasiteten raskere.</p>
+
+    <p class="lead">Klassisk TCP bruker AIMD: lineær økning med 1 MSS per RTT. På en lenke med høy kapasitet og lang forsinkelse kan det ta <em>mange</em> RTT-er å fylle lenken etter et tap. CUBIC stiller spørsmålet: kan vi gjøre det bedre?</p>
+
+    <h3>Innsikten</h3>
+    <div class="box insight">
+      <div class="label">CUBIC-prinsippet</div>
+      <p>La <strong>W<sub>max</sub></strong> være sendraten da det siste tapet skjedde. Etter et tap vet vi at nettverket sannsynligvis ikke har endret seg mye. Da er det trygt å raskt nærme seg W<sub>max</sub> igjen — men vi bør være forsiktige nær W<sub>max</sub>, fordi det var <em>der</em> det gikk galt sist.</p>
+    </div>
+
+    <h3>Kubisk vekst</h3>
+    <p>CUBIC øker cwnd som en funksjon av <em>tiden</em> siden siste tap, ikke av RTT:</p>
+    <ul style="list-style:none;padding:0;margin:24px 0">
+      <li style="padding:12px 0;border-bottom:1px dotted var(--line)"><strong style="color:var(--rust)">Langt fra W<sub>max</sub></strong> — store, raske økninger (kurven er bratt).</li>
+      <li style="padding:12px 0;border-bottom:1px dotted var(--line)"><strong style="color:var(--rust)">Nær W<sub>max</sub></strong> — forsiktige, små økninger (kurven flater ut).</li>
+      <li style="padding:12px 0"><strong style="color:var(--rust)">Forbi W<sub>max</sub></strong> — sonderer forsiktig etter ny kapasitet (kurven stiger igjen).</li>
+    </ul>
+
+    <p>Punktet <strong>K</strong> er tidspunktet der cwnd ville nå W<sub>max</sub>. K er tunbart. Kurven er symmetrisk rundt K — den ligner en kubisk funksjon (derav navnet).</p>
+
+    <figure>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+          <text x="10" y="20" font-family="IBM Plex Sans" font-size="11" fill="#6b6257">cwnd</text>
+          <text x="650" y="270" font-family="IBM Plex Sans" font-size="11" fill="#6b6257">tid</text>
+
+          <line x1="50" y1="20" x2="50" y2="250" stroke="#c9c0ae" stroke-width="1"/>
+          <line x1="50" y1="250" x2="680" y2="250" stroke="#c9c0ae" stroke-width="1"/>
+
+          <!-- Wmax line -->
+          <line x1="50" y1="60" x2="680" y2="60" stroke="#c9c0ae" stroke-width="1" stroke-dasharray="6,4"/>
+          <text x="685" y="64" font-family="IBM Plex Mono" font-size="11" fill="#6b6257">W_max</text>
+
+          <!-- Classic TCP (linear AIMD) -->
+          <polyline points="80,200 180,140 280,80 380,60 385,130 485,70 580,50" fill="none" stroke="#a39886" stroke-width="1.5" stroke-dasharray="6,3"/>
+          <text x="300" y="95" font-family="IBM Plex Mono" font-size="10" fill="#a39886">klassisk TCP</text>
+
+          <!-- CUBIC -->
+          <path d="M80,200 C120,170 140,130 170,95 C200,70 240,62 300,60 C360,58 400,55 430,50 C435,130 460,100 490,80 C520,65 550,58 600,55 C630,53 660,48 680,42" fill="none" stroke="#b04428" stroke-width="2.5"/>
+          <text x="440" y="108" font-family="IBM Plex Mono" font-size="10" fill="#b04428" font-weight="600">TCP CUBIC</text>
+
+          <!-- K marker -->
+          <line x1="300" y1="55" x2="300" y2="260" stroke="#2d4a7a" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="290" y="272" font-family="IBM Plex Mono" font-size="11" fill="#2d4a7a" font-weight="600">K</text>
+
+          <!-- Loss marker -->
+          <text x="430" y="145" font-family="IBM Plex Mono" font-size="10" fill="#b04428">tap</text>
+        </svg>
+      </div>
+      <figcaption>TCP CUBIC vs. klassisk AIMD. CUBIC vokser raskt langt fra W<sub>max</sub>, bremser nær W<sub>max</sub>, og sonderer forsiktig forbi. Resultatet: høyere gjennomstrømning.</figcaption>
+    </figure>
+
+    <div class="margin-note">
+      <strong>Standard i Linux</strong>
+      TCP CUBIC er standard metningskontrollalgoritme i Linux og er den mest brukte varianten blant populære webservere i dag.
+    </div>
+
+    <div class="quiz" data-correct="2">
+      <div class="qlabel">Sjekk forståelsen</div>
+      <h4>Hva er den viktigste fordelen med CUBIC over klassisk AIMD?</h4>
+      <div class="opts">
+        <button class="opt" data-i="0">CUBIC bruker mindre minne</button>
+        <button class="opt" data-i="1">CUBIC gir lavere latens</button>
+        <button class="opt" data-i="2">CUBIC utnytter tilgjengelig kapasitet raskere ved å ramme opp raskt mot W_max, men bremse forsiktig nær den</button>
+        <button class="opt" data-i="3">CUBIC fungerer bare på trådløse nettverk</button>
+      </div>
+      <div class="feedback"><strong>Riktig.</strong> CUBIC kombinerer aggressiv vekst (langt fra W<sub>max</sub>) med forsiktighet (nær W<sub>max</sub>), og utnytter dermed kapasiteten mer effektivt enn ren lineær AIMD.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAIRNESS ============ -->
+<section id="fairness">
+  <div class="container">
+    <div class="badge">05 · Rettferdighet</div>
+    <h2>Er TCP <em>fair</em>?</h2>
+    <p class="section-intro">Hvis K TCP-sesjoner deler en flaskehals med kapasitet R, bør hver ideelt sett få R/K.</p>
+
+    <p class="lead">Rettferdighet er ikke bare et akademisk spørsmål — det handler om internettets grunnleggende funksjon. Hvis én forbindelse kunne ta alt, ville alle andre sulte. AIMD har en elegant egenskap: under idealiserte forhold konvergerer parallelle TCP-forbindelser mot lik fordeling.</p>
+
+    <h3>AIMD-konvergens</h3>
+    <p>Betrakt to TCP-sesjoner som deler en bottleneck med kapasitet R. Plott gjennomstrømningen til sesjon 1 på x-aksen og sesjon 2 på y-aksen:</p>
+
+    <figure>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a1612"/></marker></defs>
+
+          <line x1="50" y1="450" x2="470" y2="450" stroke="#1a1612" stroke-width="1.5" marker-end="url(#ar3)"/>
+          <line x1="50" y1="450" x2="50" y2="30" stroke="#1a1612" stroke-width="1.5" marker-end="url(#ar3)"/>
+          <text x="400" y="475" font-family="IBM Plex Sans" font-size="12" fill="#1a1612">Sesjon 1</text>
+          <text x="10" y="40" font-family="IBM Plex Sans" font-size="12" fill="#1a1612">Sesjon 2</text>
+
+          <!-- R line (capacity) -->
+          <line x1="50" y1="50" x2="450" y2="450" stroke="#c9c0ae" stroke-width="1.5" stroke-dasharray="6,4"/>
+          <text x="455" y="445" font-family="IBM Plex Mono" font-size="10" fill="#6b6257">x1+x2=R</text>
+
+          <!-- Fair share line -->
+          <line x1="50" y1="450" x2="400" y2="100" stroke="#3d6b3a" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="370" y="80" font-family="IBM Plex Mono" font-size="10" fill="#3d6b3a">lik fordeling</text>
+
+          <!-- AIMD trajectory -->
+          <circle cx="120" cy="400" r="4" fill="#b04428"/>
+          <text x="100" y="420" font-family="IBM Plex Mono" font-size="10" fill="#b04428">A</text>
+          <line x1="120" y1="400" x2="220" y2="300" stroke="#b04428" stroke-width="2" marker-end="url(#ar3)"/>
+          <text x="160" y="340" font-family="IBM Plex Mono" font-size="9" fill="#3d6b3a">add. incr.</text>
+
+          <circle cx="220" cy="300" r="4" fill="#b04428"/>
+          <text x="225" y="295" font-family="IBM Plex Mono" font-size="10" fill="#b04428">B</text>
+          <line x1="220" y1="300" x2="160" y2="330" stroke="#2d4a7a" stroke-width="2" marker-end="url(#ar3)"/>
+          <text x="180" y="325" font-family="IBM Plex Mono" font-size="9" fill="#2d4a7a">halver</text>
+
+          <circle cx="160" cy="330" r="4" fill="#b04428"/>
+          <text x="140" y="345" font-family="IBM Plex Mono" font-size="10" fill="#b04428">C</text>
+          <line x1="160" y1="330" x2="260" y2="230" stroke="#b04428" stroke-width="2" marker-end="url(#ar3)"/>
+
+          <circle cx="260" cy="230" r="4" fill="#b04428"/>
+          <text x="265" y="225" font-family="IBM Plex Mono" font-size="10" fill="#b04428">D</text>
+        </svg>
+      </div>
+      <figcaption>AIMD-konvergens: Additive increase gir helning 1 (45°). Multiplicative decrease trekker mot origo. Over tid konvergerer de mot lik fordeling.</figcaption>
+    </figure>
+
+    <p><strong>A &rarr; B:</strong> begge sesjoner øker additivt (helning 45°) til de treffer kapasitetsgrensen.<br>
+    <strong>B &rarr; C:</strong> begge halverer cwnd (trekker mot origo), men dette flytter punktet nærmere den grønne linjen.<br>
+    Gjenta — punktet konvergerer mot lik fordeling.</p>
+
+    <h3>Forutsetningene</h3>
+    <div class="box insight">
+      <div class="label">Rettferdighet gjelder under idealiserte antakelser</div>
+      <p><strong>Samme RTT</strong> — forbindelser med lavere RTT øker raskere og får mer båndbredde i praksis.<br>
+      <strong>Fast antall sesjoner</strong> — i virkeligheten kommer og går forbindelser.<br>
+      <strong>Bare congestion avoidance</strong> — beviset antar lineær vekst, ikke slow start.</p>
+    </div>
+
+    <h3>Rettferdighet og UDP</h3>
+    <p>UDP-applikasjoner (f.eks. videostrømming) deltar ikke i metningskontroll. De kan sende så fort de vil og tar dermed mer enn sin «rettferdige» andel. Det finnes ingen «internettpoliti» som håndhever rettferdighet.</p>
+
+    <h3>Parallelle TCP-forbindelser</h3>
+    <p>En nettleser som åpner 10 parallelle TCP-forbindelser til en server, får i praksis 10 &times; sin rettferdige andel sammenlignet med en applikasjon som bruker én forbindelse. Dette er en «lovlig» måte å jukse på — og det er utbredt.</p>
+  </div>
+</section>
+
+<!-- ============ QUIC ============ -->
+<section id="quic">
+  <div class="container">
+    <div class="badge">06 · Evolusjon</div>
+    <h2>Fra Tahoe til <em>QUIC</em></h2>
+    <p class="section-intro">TCP har utviklet seg i 40 år. Den nyeste evolusjonen flytter transportfunksjonaliteten opp til applikasjonslaget.</p>
+
+    <p class="lead">TCP og UDP har vært de to transportprotokollene i over fire tiår. I løpet av den tiden har TCP blitt forbedret gjentatte ganger — fra Tahoe via Reno til CUBIC. Men den mest radikale endringen er en helt ny tilnærming: QUIC, som bygger transportfunksjonalitet oppå UDP.</p>
+
+    <h3>TCPs utvikling</h3>
+    <table class="compare">
+      <thead><tr><th>År</th><th>Milepæl</th></tr></thead>
+      <tbody>
+        <tr><td>1981</td><td>RFC 793 — original TCP-spesifikasjon</td></tr>
+        <tr><td>1988</td><td>TCP Tahoe — slow start og congestion avoidance (Jacobson)</td></tr>
+        <tr><td>1990</td><td>TCP Reno — fast retransmit og fast recovery</td></tr>
+        <tr><td>2005</td><td>BIC TCP</td></tr>
+        <tr><td>2008</td><td>TCP CUBIC — kubisk vekstfunksjon, standard i Linux siden 2006 (RFC 8312 publisert 2018)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Forskjellige scenarier, forskjellige utfordringer</h3>
+    <table class="compare">
+      <thead><tr><th>Scenario</th><th>Utfordring</th></tr></thead>
+      <tbody>
+        <tr><td>Store overføringer</td><td>Mange pakker «in flight»; ett tap stenger hele pipelinen</td></tr>
+        <tr><td>Trådløst</td><td>Tap pga. støy forveksles med metning — TCP reduserer unødvendig</td></tr>
+        <tr><td>Lange forsinkelser</td><td>Ekstremt lang RTT gjør AIMD-oppramping smertefull</td></tr>
+        <tr><td>Datasentre</td><td>Latenskritiske tjenester der selv millisekunders kø-forsinkelse teller</td></tr>
+      </tbody>
+    </table>
+
+    <h3>QUIC: Quick UDP Internet Connections</h3>
+    <p>QUIC er en applikasjonslagsprotokoll bygd over UDP. Den implementerer pålitelighet, metningskontroll, kryptering og multipleksing — alt i brukerrommet, uten å vente på OS-oppdateringer. QUIC er grunnlaget for HTTP/3 og er standardisert i RFC 9000 (2021).</p>
+
+    <figure>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 700 320" xmlns="http://www.w3.org/2000/svg">
+          <!-- TCP/TLS/HTTP2 stack -->
+          <text x="140" y="25" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="#1a1612" text-anchor="middle">HTTP/2 over TCP</text>
+          <rect x="50" y="35" width="180" height="40" rx="3" fill="rgba(45,74,122,0.12)" stroke="#2d4a7a" stroke-width="1.5"/>
+          <text x="140" y="60" font-family="IBM Plex Mono" font-size="12" fill="#2d4a7a" text-anchor="middle">HTTP/2</text>
+          <rect x="50" y="80" width="180" height="40" rx="3" fill="rgba(61,107,58,0.12)" stroke="#3d6b3a" stroke-width="1.5"/>
+          <text x="140" y="105" font-family="IBM Plex Mono" font-size="12" fill="#3d6b3a" text-anchor="middle">TLS 1.3</text>
+          <rect x="50" y="125" width="180" height="40" rx="3" fill="rgba(176,68,40,0.12)" stroke="#b04428" stroke-width="1.5"/>
+          <text x="140" y="150" font-family="IBM Plex Mono" font-size="12" fill="#b04428" text-anchor="middle">TCP</text>
+          <rect x="50" y="170" width="180" height="35" rx="3" fill="rgba(201,192,174,0.3)" stroke="#a39886" stroke-width="1"/>
+          <text x="140" y="192" font-family="IBM Plex Mono" font-size="11" fill="#6b6257" text-anchor="middle">IP</text>
+
+          <!-- Labels -->
+          <text x="250" y="62" font-family="IBM Plex Sans" font-size="10" fill="#6b6257">Applikasjon</text>
+          <text x="250" y="107" font-family="IBM Plex Sans" font-size="10" fill="#6b6257">Sikkerhet</text>
+          <text x="250" y="152" font-family="IBM Plex Sans" font-size="10" fill="#6b6257">Transport</text>
+          <text x="250" y="192" font-family="IBM Plex Sans" font-size="10" fill="#6b6257">Nettverk</text>
+
+          <!-- Arrow -->
+          <text x="370" y="120" font-family="Newsreader" font-size="28" fill="#a39886">&rarr;</text>
+
+          <!-- QUIC stack -->
+          <text x="540" y="25" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="#1a1612" text-anchor="middle">HTTP/3 over QUIC</text>
+          <rect x="430" y="35" width="220" height="40" rx="3" fill="rgba(45,74,122,0.12)" stroke="#2d4a7a" stroke-width="1.5"/>
+          <text x="540" y="60" font-family="IBM Plex Mono" font-size="12" fill="#2d4a7a" text-anchor="middle">HTTP/3</text>
+          <rect x="430" y="80" width="220" height="85" rx="3" fill="rgba(176,68,40,0.12)" stroke="#b04428" stroke-width="2"/>
+          <text x="540" y="110" font-family="IBM Plex Mono" font-size="13" fill="#b04428" text-anchor="middle" font-weight="600">QUIC</text>
+          <text x="540" y="130" font-family="IBM Plex Sans" font-size="10" fill="#b04428" text-anchor="middle">pålitelighet + kryptering + metningskontroll</text>
+          <text x="540" y="150" font-family="IBM Plex Sans" font-size="10" fill="#b04428" text-anchor="middle">per strøm</text>
+          <rect x="430" y="170" width="220" height="35" rx="3" fill="rgba(201,192,174,0.3)" stroke="#a39886" stroke-width="1"/>
+          <text x="540" y="187" font-family="IBM Plex Mono" font-size="11" fill="#6b6257" text-anchor="middle">UDP / IP</text>
+        </svg>
+      </div>
+      <figcaption>HTTP/2 over TCP krever separate håndtrykk for TCP og TLS. QUIC kombinerer alt i ett håndtrykk over UDP.</figcaption>
+    </figure>
+
+    <h3>Forbindelsesetablering: 1-RTT og 0-RTT</h3>
+    <p>Med TCP + TLS kreves det minst <strong>to serielle håndtrykk</strong>: først TCPs tre-veis håndtrykk (1 RTT), deretter TLS-håndtrykket (1 RTT til). Først etter 2 RTT kan applikasjonsdata sendes.</p>
+    <p>QUIC kombinerer transport- og krypterings-håndtrykket til <strong>én enkelt prosess</strong>. Klienten sender sin kryptografiske «hello» sammen med forbindelsesparametrene i første pakke, og serveren svarer med sin del — alt i <strong>1 RTT</strong>.</p>
+    <p>Enda bedre: hvis klienten har koblet til serveren tidligere, kan den gjenbruke lagrede kryptografiske nøkler og sende applikasjonsdata allerede i <strong>første pakke</strong> — såkalt <strong>0-RTT</strong>. Serveren kan begynne å behandle forespørselen uten å vente på et komplett håndtrykk.</p>
+
+    <figure>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+          <!-- TCP + TLS: 2 RTT -->
+          <text x="120" y="20" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="#1a1612" text-anchor="middle">TCP + TLS (2 RTT)</text>
+          <line x1="60" y1="35" x2="60" y2="280" stroke="#1a1612" stroke-width="1.5"/>
+          <line x1="180" y1="35" x2="180" y2="280" stroke="#1a1612" stroke-width="1.5"/>
+          <text x="60" y="32" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="middle">Klient</text>
+          <text x="180" y="32" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="middle">Server</text>
+          <!-- TCP handshake -->
+          <line x1="60" y1="50" x2="180" y2="70" stroke="#b04428" stroke-width="1.5"/>
+          <text x="122" y="55" font-family="IBM Plex Mono" font-size="9" fill="#b04428" text-anchor="middle">SYN</text>
+          <line x1="180" y1="70" x2="60" y2="90" stroke="#b04428" stroke-width="1.5"/>
+          <text x="122" y="85" font-family="IBM Plex Mono" font-size="9" fill="#b04428" text-anchor="middle">SYN-ACK</text>
+          <line x1="60" y1="90" x2="180" y2="110" stroke="#b04428" stroke-width="1.5"/>
+          <text x="122" y="105" font-family="IBM Plex Mono" font-size="9" fill="#b04428" text-anchor="middle">ACK</text>
+          <text x="200" y="82" font-family="IBM Plex Sans" font-size="10" fill="#b04428">} 1 RTT</text>
+          <!-- TLS handshake -->
+          <line x1="60" y1="130" x2="180" y2="150" stroke="#3d6b3a" stroke-width="1.5"/>
+          <text x="122" y="138" font-family="IBM Plex Mono" font-size="9" fill="#3d6b3a" text-anchor="middle">ClientHello</text>
+          <line x1="180" y1="150" x2="60" y2="170" stroke="#3d6b3a" stroke-width="1.5"/>
+          <text x="122" y="167" font-family="IBM Plex Mono" font-size="9" fill="#3d6b3a" text-anchor="middle">ServerHello</text>
+          <text x="200" y="158" font-family="IBM Plex Sans" font-size="10" fill="#3d6b3a">} 1 RTT</text>
+          <!-- Data -->
+          <line x1="60" y1="200" x2="180" y2="220" stroke="#2d4a7a" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="122" y="216" font-family="IBM Plex Mono" font-size="9" fill="#2d4a7a" text-anchor="middle">HTTP-data</text>
+
+          <!-- QUIC: 1 RTT -->
+          <text x="390" y="20" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="#1a1612" text-anchor="middle">QUIC (1 RTT)</text>
+          <line x1="330" y1="35" x2="330" y2="280" stroke="#1a1612" stroke-width="1.5"/>
+          <line x1="450" y1="35" x2="450" y2="280" stroke="#1a1612" stroke-width="1.5"/>
+          <text x="330" y="32" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="middle">Klient</text>
+          <text x="450" y="32" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="middle">Server</text>
+          <line x1="330" y1="50" x2="450" y2="70" stroke="#b04428" stroke-width="1.5"/>
+          <text x="392" y="55" font-family="IBM Plex Mono" font-size="9" fill="#b04428" text-anchor="middle">CHLO</text>
+          <line x1="450" y1="70" x2="330" y2="90" stroke="#b04428" stroke-width="1.5"/>
+          <text x="392" y="85" font-family="IBM Plex Mono" font-size="9" fill="#b04428" text-anchor="middle">SHLO</text>
+          <text x="470" y="78" font-family="IBM Plex Sans" font-size="10" fill="#b04428">} 1 RTT</text>
+          <line x1="330" y1="110" x2="450" y2="130" stroke="#2d4a7a" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="392" y="126" font-family="IBM Plex Mono" font-size="9" fill="#2d4a7a" text-anchor="middle">HTTP-data</text>
+
+          <!-- QUIC: 0 RTT -->
+          <text x="620" y="20" font-family="IBM Plex Sans" font-size="13" font-weight="600" fill="#1a1612" text-anchor="middle">QUIC 0-RTT (gjentilkobling)</text>
+          <line x1="570" y1="35" x2="570" y2="280" stroke="#1a1612" stroke-width="1.5"/>
+          <line x1="690" y1="35" x2="690" y2="280" stroke="#1a1612" stroke-width="1.5"/>
+          <text x="570" y="32" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="middle">Klient</text>
+          <text x="690" y="32" font-family="IBM Plex Mono" font-size="10" fill="#6b6257" text-anchor="middle">Server</text>
+          <line x1="570" y1="50" x2="690" y2="70" stroke="#b04428" stroke-width="1.5"/>
+          <text x="632" y="55" font-family="IBM Plex Mono" font-size="9" fill="#b04428" text-anchor="middle">CHLO + data</text>
+          <text x="632" y="85" font-family="IBM Plex Sans" font-size="10" fill="#3d6b3a" text-anchor="middle">0 RTT ventetid!</text>
+        </svg>
+      </div>
+      <figcaption>TCP+TLS bruker 2 RTT før data kan sendes. QUIC klarer det på 1 RTT — og ved gjentilkobling kan data sendes umiddelbart (0-RTT).</figcaption>
+    </figure>
+
+    <h3>Strømmer: førsteklasses multipleksing</h3>
+    <p>En sentral innovasjon i QUIC er at <strong>strømmer</strong> (streams) er et innebygd konsept i selve transportprotokollen. Innenfor én enkelt QUIC-forbindelse kan det opprettes mange parallelle strømmer — uten nye håndtrykk. Hver strøm har:</p>
+    <ul style="margin:1.2em 0;padding-left:1.5em">
+      <li style="padding:6px 0">Egne <strong>sekvensnumre</strong> — uavhengig av de andre strømmene</li>
+      <li style="padding:6px 0">Egen <strong>pålitelig levering</strong> — tap og retransmisjon i én strøm påvirker ikke andre</li>
+      <li style="padding:6px 0">Egen <strong>flytkontroll</strong> — både per strøm og per forbindelse</li>
+    </ul>
+    <p>I HTTP/3 tilsvarer hver strøm typisk én HTTP-forespørsel/respons. Nye strømmer kan opprettes med minimal overhead, noe som gjør multipleksing langt mer effektivt enn HTTP/2 over TCP.</p>
+
+    <h3>QUIC og head-of-line blocking</h3>
+    <p>Med TCP og HTTP/2 deler alle forespørsler <strong>én enkelt bytestrøm</strong>. Selv om HTTP/2 logisk multiplekser flere forespørsler, er de alle avhengige av TCPs pålitelige, ordnede levering. Hvis et segment tilhørende forespørsel 1 går tapt, må <em>alle tre</em> vente på retransmisjonen — selv om data for forespørsel 2 og 3 allerede er mottatt.</p>
+
+    <figure>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg">
+          <!-- TCP HOL blocking -->
+          <text x="170" y="18" font-family="IBM Plex Sans" font-size="12" font-weight="600" fill="#1a1612" text-anchor="middle">HTTP/2 over TCP</text>
+          <!-- Single TCP pipe -->
+          <rect x="20" y="30" width="300" height="50" rx="4" fill="rgba(176,68,40,0.08)" stroke="#b04428" stroke-width="1.5"/>
+          <text x="170" y="50" font-family="IBM Plex Mono" font-size="10" fill="#b04428" text-anchor="middle">Én TCP-forbindelse (én bytestrøm)</text>
+          <!-- Segments -->
+          <rect x="30" y="62" width="40" height="14" rx="2" fill="#2d4a7a"/><text x="50" y="73" font-family="IBM Plex Mono" font-size="8" fill="#fff" text-anchor="middle">GET 1</text>
+          <rect x="75" y="62" width="40" height="14" rx="2" fill="#b04428"/><text x="95" y="73" font-family="IBM Plex Mono" font-size="8" fill="#fff" text-anchor="middle">TAPT</text>
+          <rect x="120" y="62" width="40" height="14" rx="2" fill="#3d6b3a"/><text x="140" y="73" font-family="IBM Plex Mono" font-size="8" fill="#fff" text-anchor="middle">GET 2</text>
+          <rect x="165" y="62" width="40" height="14" rx="2" fill="#6b6257"/><text x="185" y="73" font-family="IBM Plex Mono" font-size="8" fill="#fff" text-anchor="middle">GET 3</text>
+          <!-- Block indicator -->
+          <line x1="95" y1="80" x2="95" y2="100" stroke="#b04428" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <text x="170" y="98" font-family="IBM Plex Sans" font-size="10" fill="#b04428" text-anchor="middle">GET 2 og GET 3 blokkert — venter på retransmisjon</text>
+
+          <!-- QUIC no HOL -->
+          <text x="530" y="18" font-family="IBM Plex Sans" font-size="12" font-weight="600" fill="#1a1612" text-anchor="middle">HTTP/3 over QUIC</text>
+          <!-- Three independent streams -->
+          <rect x="380" y="30" width="300" height="16" rx="3" fill="rgba(45,74,122,0.15)" stroke="#2d4a7a" stroke-width="1"/>
+          <text x="530" y="42" font-family="IBM Plex Mono" font-size="9" fill="#2d4a7a" text-anchor="middle">Strøm 1 (GET 1) — tapt segment, retransmitterer</text>
+          <rect x="380" y="52" width="300" height="16" rx="3" fill="rgba(61,107,58,0.15)" stroke="#3d6b3a" stroke-width="1"/>
+          <text x="530" y="64" font-family="IBM Plex Mono" font-size="9" fill="#3d6b3a" text-anchor="middle">Strøm 2 (GET 2) — leveres uforstyrret &#10003;</text>
+          <rect x="380" y="74" width="300" height="16" rx="3" fill="rgba(107,98,87,0.15)" stroke="#6b6257" stroke-width="1"/>
+          <text x="530" y="86" font-family="IBM Plex Mono" font-size="9" fill="#6b6257" text-anchor="middle">Strøm 3 (GET 3) — leveres uforstyrret &#10003;</text>
+          <text x="530" y="110" font-family="IBM Plex Sans" font-size="10" fill="#3d6b3a" text-anchor="middle">Tap i strøm 1 blokkerer bare strøm 1</text>
+        </svg>
+      </div>
+      <figcaption>HTTP/2 over TCP: ett tapt segment blokkerer alle forespørsler (HOL-blocking). QUIC: hver strøm er uavhengig — tap i én påvirker ikke de andre.</figcaption>
+    </figure>
+
+    <h3>Connection ID og mobilitet</h3>
+    <p>TCP identifiserer en forbindelse med en 4-tuppel: <em>(kilde-IP, kilde-port, dest-IP, dest-port)</em>. Hvis en av disse endres — for eksempel når telefonen bytter fra Wi-Fi til mobilnett — må TCP-forbindelsen avsluttes og opprettes på nytt, inkludert nye håndtrykk.</p>
+    <p>QUIC bruker i stedet en <strong>connection ID</strong> i pakkene sine. Denne ID-en er uavhengig av de underliggende IP-adressene og portene. Når en klient bytter nettverk, holder connection ID-en forbindelsen i live — klienten fortsetter å sende pakker med samme ID fra sin nye adresse, og serveren gjenkjenner forbindelsen uten re-etablering.</p>
+
+    <h3>Metningskontroll i QUIC</h3>
+    <p>QUIC implementerer sin egen metningskontroll, separat fra operativsystemets TCP-stabel. Som standard bruker QUIC algoritmer som likner på TCP CUBIC, men siden QUIC kjører i brukerrommet (user space) kan metningskontrollalgoritmen oppdateres uavhengig av OS. Google har for eksempel eksperimentert med og rullet ut BBR (Bottleneck Bandwidth and RTT) i sin QUIC-implementasjon, helt uten å måtte oppdatere operativsystemer.</p>
+
+    <h3>Oppsummering: QUICs fordeler over TCP</h3>
+    <table class="compare">
+      <thead><tr><th>Egenskap</th><th>TCP</th><th>QUIC</th></tr></thead>
+      <tbody>
+        <tr><td>Forbindelsesetablering</td><td>TCP-håndtrykk + TLS-håndtrykk = 2 RTT</td><td>Kombinert håndtrykk = 1 RTT (0-RTT ved gjentilkobling)</td></tr>
+        <tr><td>HOL-blocking</td><td>Ett tapt segment blokkerer <em>alle</em> data</td><td>Per-strøm pålitelighet — tap blokkerer bare den berørte strømmen</td></tr>
+        <tr><td>Forbindelsesidentitet</td><td>4-tuppel (IP + port) — brytes ved nettverksbytte</td><td>Connection ID — overlever nettverksbytte</td></tr>
+        <tr><td>Multipleksing</td><td>Én bytestrøm (HTTP/2 multiplekser logisk, men TCP ser bare én strøm)</td><td>Innebygde, uavhengige strømmer med egne sekvensnumre</td></tr>
+        <tr><td>Oppdaterbarhet</td><td>I OS-kjernen — krever kjerneoppgradering</td><td>I brukerrommet — oppdateres med applikasjonen</td></tr>
+        <tr><td>Kryptering</td><td>Valgfri (TLS er separat)</td><td>Alltid på — TLS 1.3 er innebygd i protokollen</td></tr>
+      </tbody>
+    </table>
+
+    <div class="quiz" data-correct="2">
+      <div class="qlabel">Sjekk forståelsen</div>
+      <h4>Hva er hovedfordelen med QUICs per-strøm pålitelighet?</h4>
+      <div class="opts">
+        <button class="opt" data-i="0">Lavere overhead fordi QUIC ikke har headere</button>
+        <button class="opt" data-i="1">QUIC bruker mindre båndbredde enn TCP</button>
+        <button class="opt" data-i="2">Tap i én strøm blokkerer ikke leveringen av andre strømmer (ingen HOL-blocking)</button>
+        <button class="opt" data-i="3">QUIC støtter bare HTTP/3 og ingen andre protokoller</button>
+      </div>
+      <div class="feedback"><strong>Riktig.</strong> TCPs enkelt-strøm-modell betyr at ett tapt segment blokkerer alt bak det. QUIC løser dette med uavhengige strømmer, som eliminerer head-of-line blocking mellom forespørsler.</div>
+    </div>
+
+    <div class="quiz" data-correct="1">
+      <div class="qlabel">Sjekk forståelsen</div>
+      <h4>Hvorfor kan en QUIC-forbindelse overleve at klienten bytter fra Wi-Fi til mobilnett?</h4>
+      <div class="opts">
+        <button class="opt" data-i="0">Fordi QUIC bruker UDP, som er forbindelsesløst</button>
+        <button class="opt" data-i="1">Fordi QUIC identifiserer forbindelsen med en connection ID, ikke med IP-adresser og porter</button>
+        <button class="opt" data-i="2">Fordi QUIC automatisk kopierer all tilstand til det nye nettverket</button>
+        <button class="opt" data-i="3">Fordi QUIC bruker IP-multicast for å sende på begge nettverk samtidig</button>
+      </div>
+      <div class="feedback"><strong>Riktig.</strong> TCP identifiserer forbindelsen med (kilde-IP, kilde-port, dest-IP, dest-port) — et nettverksbytte endrer IP-adressen og bryter forbindelsen. QUIC bruker en connection ID som er uavhengig av IP/port, slik at forbindelsen overlever bytte av underliggende nettverk.</div>
+    </div>
+
+    <div class="ornament">&#10038; &#10038; &#10038;</div>
+    <p>Med dette er hele kapittel 3 dekket: fra <a href="transport-udp.html">transportlagets tjenester og UDP</a>, gjennom <a href="tcp.html">TCPs pålitelige dataoverføring</a>, til metningskontroll, CUBIC og QUIC.</p>
+  </div>
+</section>
+
+<!-- ============ CWND STEPPER ============ -->
+<section id="cwnd-sim" style="border-bottom:none">
+  <div class="container">
+    <div class="badge">Interaktiv</div>
+    <h2>cwnd gjennom <em>fasene</em></h2>
+    <p class="section-intro">Følg utviklingen av congestion window steg for steg — fra slow start, gjennom congestion avoidance, til tap og recovery.</p>
+
+    <div class="stepper">
+      <div class="slabel">CWND-utvikling</div>
+      <h4 id="cwnd-title">Steg-for-steg simulering</h4>
+      <div class="stage-svg" id="cwndsvg"></div>
+      <div class="desc" id="cwnddesc"></div>
+      <div class="ctrls">
+        <button id="cprev">&larr; Forrige</button>
+        <span class="progress" id="cprog"></span>
+        <button id="cnext">Neste &rarr;</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<nav class="page-nav">
+  <div class="container">
+    <a href="tcp.html" class="prev"><span class="nav-label">&larr; Forrige</span><span class="nav-title">TCP</span></a>
+    <span></span>
+  </div>
+</nav>
+
+<footer>
+  <div class="container">
+    <div class="ornament">&#10038; &#10038; &#10038;</div>
+    <p>Basert på Kurose &amp; Ross, <em>Computer Networking</em>, 8. utgave — Kapittel 3</p>
+    <p>NTNU · TTM4100 · Vår 2026</p>
+  </div>
+</footer>
+
+<script>
+// ============ QUIZ HANDLER ============
+document.querySelectorAll('.quiz').forEach(q => {
+  const correct = parseInt(q.dataset.correct);
+  const fb = q.querySelector('.feedback');
+  q.querySelectorAll('button.opt').forEach(b => {
+    b.addEventListener('click', () => {
+      q.querySelectorAll('button.opt').forEach(x => { x.disabled = true; });
+      const i = parseInt(b.dataset.i);
+      if (i === correct) {
+        b.classList.add('correct');
+      } else {
+        b.classList.add('wrong');
+        q.querySelectorAll('button.opt')[correct].classList.add('correct');
+      }
+      fb.classList.add('show');
+    });
+  });
+});
+
+// ============ CWND STEPPER ============
+(function(){
+  const W = 650, H = 300, PAD = 50;
+  const chartW = W - PAD * 2, chartH = H - PAD * 2;
+
+  const stages = [
+    {
+      title: 'RTT 0 — Oppstart (Slow Start)',
+      desc: 'Forbindelsen er nettopp opprettet. cwnd = 1 MSS, ssthresh = 16 MSS. Vi er i slow start-fasen — eksponentiell vekst.',
+      points: [[0,1]],
+      ssthresh: 16,
+      phase: 'slow start'
+    },
+    {
+      title: 'RTT 1-4 — Slow Start fortsetter',
+      desc: 'cwnd dobles hver RTT: 1 → 2 → 4 → 8 → 16. Vi nærmer oss ssthresh (16 MSS).',
+      points: [[0,1],[1,2],[2,4],[3,8],[4,16]],
+      ssthresh: 16,
+      phase: 'slow start'
+    },
+    {
+      title: 'RTT 4-8 — Congestion Avoidance',
+      desc: 'cwnd har nådd ssthresh. Vi skifter til lineær vekst: +1 MSS per RTT. cwnd: 16 → 17 → 18 → 19 → 20.',
+      points: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18],[7,19],[8,20]],
+      ssthresh: 16,
+      phase: 'congestion avoidance'
+    },
+    {
+      title: 'RTT 8 — 3 dupliserte ACKs! (Reno)',
+      desc: 'Tre dupliserte ACKs mottatt ved cwnd = 20. ssthresh = 20/2 = 10. cwnd = 10 + 3 = 13 (fast recovery). Etter ny ACK: cwnd = ssthresh = 10.',
+      points: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18],[7,19],[8,20],[8.2,10]],
+      ssthresh: 10,
+      phase: 'fast recovery → CA'
+    },
+    {
+      title: 'RTT 9-14 — Ny congestion avoidance',
+      desc: 'Lineær vekst igjen fra cwnd = 10: 10 → 11 → 12 → 13 → 14 → 15. ssthresh er nå 10.',
+      points: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18],[7,19],[8,20],[8.2,10],[9,11],[10,12],[11,13],[12,14],[13,15]],
+      ssthresh: 10,
+      phase: 'congestion avoidance'
+    },
+    {
+      title: 'RTT 14 — Timeout!',
+      desc: 'Timeout ved cwnd = 15. ssthresh = 15/2 ≈ 7. cwnd = 1 MSS. Tilbake til slow start — dette er den dyre typen tap.',
+      points: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18],[7,19],[8,20],[8.2,10],[9,11],[10,12],[11,13],[12,14],[13,15],[13.2,1]],
+      ssthresh: 7,
+      phase: 'timeout → slow start'
+    },
+    {
+      title: 'RTT 15-17 — Slow start igjen',
+      desc: 'Eksponentiell vekst fra 1: 1 → 2 → 4 → 8 (passerer ssthresh=7). Deretter congestion avoidance.',
+      points: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18],[7,19],[8,20],[8.2,10],[9,11],[10,12],[11,13],[12,14],[13,15],[13.2,1],[14,2],[15,4],[16,8]],
+      ssthresh: 7,
+      phase: 'slow start → CA'
+    }
+  ];
+
+  let idx = 0;
+  const svg = document.getElementById('cwndsvg');
+  const desc = document.getElementById('cwnddesc');
+  const prog = document.getElementById('cprog');
+  const prev = document.getElementById('cprev');
+  const next = document.getElementById('cnext');
+
+  function drawChart(stage) {
+    const pts = stage.points;
+    const maxX = 18;
+    const maxY = 22;
+    const scaleX = x => PAD + (x / maxX) * chartW;
+    const scaleY = y => PAD + chartH - (y / maxY) * chartH;
+
+    let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+    // Grid lines
+    for (let y = 0; y <= maxY; y += 4) {
+      s += `<line x1="${PAD}" y1="${scaleY(y)}" x2="${W-PAD}" y2="${scaleY(y)}" stroke="#ddd5c4" stroke-width="0.5"/>`;
+      s += `<text x="${PAD-8}" y="${scaleY(y)+4}" font-family="IBM Plex Mono" font-size="10" fill="#a39886" text-anchor="end">${y}</text>`;
+    }
+    for (let x = 0; x <= maxX; x += 2) {
+      s += `<line x1="${scaleX(x)}" y1="${PAD}" x2="${scaleX(x)}" y2="${PAD+chartH}" stroke="#ddd5c4" stroke-width="0.5"/>`;
+      s += `<text x="${scaleX(x)}" y="${PAD+chartH+16}" font-family="IBM Plex Mono" font-size="10" fill="#a39886" text-anchor="middle">${x}</text>`;
+    }
+
+    // Axes
+    s += `<line x1="${PAD}" y1="${PAD}" x2="${PAD}" y2="${PAD+chartH}" stroke="#1a1612" stroke-width="1.5"/>`;
+    s += `<line x1="${PAD}" y1="${PAD+chartH}" x2="${W-PAD}" y2="${PAD+chartH}" stroke="#1a1612" stroke-width="1.5"/>`;
+    s += `<text x="${PAD-5}" y="${PAD-8}" font-family="IBM Plex Sans" font-size="11" fill="#6b6257" text-anchor="end">cwnd (MSS)</text>`;
+    s += `<text x="${W-PAD}" y="${PAD+chartH+30}" font-family="IBM Plex Sans" font-size="11" fill="#6b6257" text-anchor="end">RTT</text>`;
+
+    // ssthresh line
+    const ssy = scaleY(stage.ssthresh);
+    s += `<line x1="${PAD}" y1="${ssy}" x2="${W-PAD}" y2="${ssy}" stroke="#2d4a7a" stroke-width="1.5" stroke-dasharray="6,4"/>`;
+    s += `<text x="${W-PAD+5}" y="${ssy+4}" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">ssthresh=${stage.ssthresh}</text>`;
+
+    // Data line
+    if (pts.length > 1) {
+      let polyPts = pts.map(p => `${scaleX(p[0])},${scaleY(p[1])}`).join(' ');
+      s += `<polyline points="${polyPts}" fill="none" stroke="#b04428" stroke-width="2.5" stroke-linejoin="round"/>`;
+    }
+
+    // Data points
+    pts.forEach((p, i) => {
+      s += `<circle cx="${scaleX(p[0])}" cy="${scaleY(p[1])}" r="${i === pts.length-1 ? 5 : 3}" fill="${i === pts.length-1 ? '#b04428' : '#1a1612'}"/>`;
+    });
+
+    // Phase label
+    s += `<text x="${W-PAD}" y="${PAD+15}" font-family="IBM Plex Mono" font-size="10" fill="#3d6b3a" text-anchor="end">${stage.phase}</text>`;
+
+    s += '</svg>';
+    return s;
+  }
+
+  function render() {
+    const s = stages[idx];
+    svg.innerHTML = drawChart(s);
+    desc.innerHTML = '<strong>' + s.title + '</strong>' + s.desc;
+    prog.textContent = (idx+1) + ' / ' + stages.length;
+    prev.disabled = idx === 0;
+    next.disabled = idx === stages.length - 1;
+  }
+
+  prev.addEventListener('click', () => { if (idx > 0) { idx--; render(); } });
+  next.addEventListener('click', () => { if (idx < stages.length - 1) { idx++; render(); } });
+  render();
+})();
+</script>
+
+</main>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

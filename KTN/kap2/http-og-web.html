@@ -1,0 +1,580 @@
+﻿<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP og web — Kapittel 2</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="./" class="nav-back">&larr; Kapittel 2</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster&#x2026;" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+
+<main data-chapter="Kapittel 2: Applikasjonslaget">
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">Kapittel 2 · Del 1</div>
+    <h1><span class="reg">Web og</span> <em>HTTP</em></h1>
+    <p class="lede">Fra grunnleggende prinsipper for nettverksapplikasjoner og klient–server-paradigmet, via HTTP-protokollens innside, til cookies, caching og HTTP/2.</p>
+    <nav class="toc">
+      <a href="#prinsipper"><span class="toc-num">01</span><span>Prinsipper for nettverksapplikasjoner</span></a>
+      <a href="#paradigmer"><span class="toc-num">02</span><span>Klient–server vs. peer-to-peer</span></a>
+      <a href="#transport"><span class="toc-num">03</span><span>Hva trenger en app fra transportlaget?</span></a>
+      <a href="#http"><span class="toc-num">04</span><span>Web og HTTP</span></a>
+      <a href="#meldinger"><span class="toc-num">05</span><span>HTTP-meldinger og metoder</span></a>
+      <a href="#cookies"><span class="toc-num">06</span><span>Tilstand og cookies</span></a>
+      <a href="#cache"><span class="toc-num">07</span><span>Web-cache og betinget GET</span></a>
+      <a href="#http2"><span class="toc-num">08</span><span>HTTP/2 og HOL-blokkering</span></a>
+    </nav>
+  </div>
+</header>
+
+<!-- ========== 01 PRINSIPPER ========== -->
+<section id="prinsipper">
+  <div class="container">
+    <div class="section-badge">01 · Hvor apper bor</div>
+    <h2>Programmer i hver sin ende av nettet</h2>
+    <p class="section-intro">Før vi snakker om HTTP eller BitTorrent, må vi forstå én enkel ting: hvor kjører egentlig en nettverksapp?</p>
+
+    <p class="lead">En nettleser kjører på din maskin. En webserver kjører på en annen. Mellom dem ligger Internett — millioner av rutere og lenker som flytter pakker rundt. Den helt sentrale ideen i applikasjonslaget er denne: <em>du skriver kode bare for endesystemene</em>. Ruterne i kjernen kjører ingen brukerapplikasjoner; de bare videresender pakker. Dette er grunnen til at en student kan finne på en helt ny nettjeneste i kveld og rulle den ut over hele kloden i morgen, uten å måtte oppdatere noe som helst i nettverkets infrastruktur.</p>
+
+    <p>Å skrive en nettverksapp betyr altså å skrive to (eller flere) programmer som kjører på <em>forskjellige</em> maskiner og som utveksler meldinger over nettet. Et webserverprogram snakker med et nettleserprogram. To Skype-klienter snakker med hverandre. En BitTorrent-klient snakker med dusinvis av andre klienter samtidig. Mønsteret er likt overalt: prosesser på endesystemer som sender meldinger gjennom nettverket.</p>
+
+    <h3>Prosesser, sockets og adresser</h3>
+    <p>Inne i operativsystemet er en kjørende app en <strong>prosess</strong>. To prosesser på samme maskin snakker sammen via mekanismer operativsystemet tilbyr (delt minne, pipes, etc.). To prosesser på forskjellige maskiner snakker sammen ved å sende meldinger gjennom nettet — og porten ut av prosessen kalles en <strong>socket</strong>.</p>
+
+    <p>Bildet du bør ha i hodet: socket-en er en dør. Avsenderprosessen dytter en melding ut gjennom døra og stoler på at transport-infrastrukturen på andre siden leverer den til en annen socket hos mottaker-prosessen. Det er to sockets involvert i hver kommunikasjon — én i hver ende.</p>
+
+    <figure class="fig-frame">
+      <svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#b04428"/>
+          </marker>
+        </defs>
+        <rect x="40" y="40" width="220" height="200" fill="#fdfaf2" stroke="#c9c0ae"/>
+        <text x="150" y="64" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#6b6257" font-weight="600">VERT A</text>
+        <rect x="60" y="80" width="180" height="38" fill="#e8e3d6" stroke="#c9c0ae"/>
+        <text x="150" y="104" text-anchor="middle" font-family="Newsreader" font-size="14" fill="#1a1612" font-style="italic">prosess (nettleser)</text>
+        <rect x="120" y="118" width="60" height="22" fill="#b04428" stroke="#8a3420"/>
+        <text x="150" y="134" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#fdfaf2">socket</text>
+        <rect x="60" y="140" width="180" height="28" fill="#f4f1ea" stroke="#c9c0ae"/>
+        <text x="150" y="158" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#6b6257">transport (TCP/UDP)</text>
+        <rect x="60" y="168" width="180" height="22" fill="#f4f1ea" stroke="#c9c0ae"/>
+        <text x="150" y="184" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#a39886">network · link · physical</text>
+        <ellipse cx="350" cy="140" rx="60" ry="38" fill="none" stroke="#a39886" stroke-dasharray="3,3"/>
+        <text x="350" y="145" text-anchor="middle" font-family="Newsreader" font-size="13" fill="#6b6257" font-style="italic">Internett</text>
+        <rect x="440" y="40" width="220" height="200" fill="#fdfaf2" stroke="#c9c0ae"/>
+        <text x="550" y="64" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#6b6257" font-weight="600">VERT B</text>
+        <rect x="460" y="80" width="180" height="38" fill="#e8e3d6" stroke="#c9c0ae"/>
+        <text x="550" y="104" text-anchor="middle" font-family="Newsreader" font-size="14" fill="#1a1612" font-style="italic">prosess (webserver)</text>
+        <rect x="520" y="118" width="60" height="22" fill="#b04428" stroke="#8a3420"/>
+        <text x="550" y="134" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#fdfaf2">socket</text>
+        <rect x="460" y="140" width="180" height="28" fill="#f4f1ea" stroke="#c9c0ae"/>
+        <text x="550" y="158" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#6b6257">transport (TCP/UDP)</text>
+        <rect x="460" y="168" width="180" height="22" fill="#f4f1ea" stroke="#c9c0ae"/>
+        <text x="550" y="184" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#a39886">network · link · physical</text>
+        <path d="M 180 129 Q 350 70 520 129" fill="none" stroke="#b04428" stroke-width="1.5" marker-end="url(#arr)"/>
+        <path d="M 520 130 Q 350 200 180 130" fill="none" stroke="#b04428" stroke-width="1.5" marker-end="url(#arr)" opacity="0.5"/>
+        <text x="150" y="225" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#6b6257">styres av app-utvikler</text>
+        <line x1="60" y1="232" x2="240" y2="232" stroke="#a39886" stroke-width="0.5"/>
+        <text x="150" y="258" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#a39886">resten styres av OS</text>
+      </svg>
+      <figcaption>To prosesser kommuniserer gjennom hver sin socket. Alt over socket-en er apputviklerens domene; alt under er operativsystemets.</figcaption>
+    </figure>
+
+    <p>For at meldingen skal komme frem, må mottakerprosessen ha en <em>identifikator</em>. IP-adressen til verten er ikke nok — én maskin kjører gjerne titalls prosesser samtidig. Identifikatoren består derfor av to deler: <strong>IP-adresse</strong> (hvilken maskin) og <strong>portnummer</strong> (hvilken prosess på den maskinen). En HTTP-server lytter typisk på port 80, en mailserver på port 25.</p>
+
+    <div class="margin-note">Tenk på IP som gateadressen til en bygård, og portnummeret som leilighetsnummeret. Begge må stå på konvolutten for at brevet skal komme frem til riktig person.</div>
+
+    <h3>Hva en applikasjonsprotokoll faktisk er</h3>
+    <p>Når to programmer skal snakke sammen, må de bli enige om reglene. En <strong>applikasjonsprotokoll</strong> definerer fire ting:</p>
+    <p><strong>Meldingstyper</strong> — for eksempel forespørsel og svar. <strong>Meldingssyntaks</strong> — hvilke felt finnes, og hvordan er de avgrenset? <strong>Meldingssemantikk</strong> — hva betyr verdiene i feltene? <strong>Regler</strong> — når og hvordan sendes meldinger, og hvordan svarer man?</p>
+    <p>Noen protokoller er <em>åpne</em>: definert i RFC-er, fritt tilgjengelig, slik at hvem som helst kan implementere dem. HTTP og SMTP er klassiske eksempler — det er nettopp fordi de er åpne at en hvilken som helst nettleser kan snakke med en hvilken som helst webserver. Andre protokoller er <em>proprietære</em> — Skype er et eksempel — og fungerer bare innenfor én leverandørs økosystem.</p>
+  </div>
+</section>
+
+<!-- ========== 02 PARADIGMER ========== -->
+<section id="paradigmer">
+  <div class="container">
+    <div class="section-badge">02 · To måter å organisere det på</div>
+    <h2>Klient–server, eller alle mot alle</h2>
+    <p class="section-intro">Når to maskiner skal samarbeide, hvem tar initiativet? Hvem er alltid på? Svaret deler hele applikasjonsverdenen i to.</p>
+
+    <p class="lead">Den klassiske modellen er <strong>klient–server</strong>. En tjenermaskin står alltid på, har en fast IP-adresse, og venter på at klienter skal koble seg til. Klientene — din nettleser, din e-postapp, din FTP-klient — kobler seg til når de har behov, sender en forespørsel, får svar, og kobler ned igjen. Klientene snakker aldri direkte med hverandre; all trafikk går via tjeneren. Eksempler: HTTP, IMAP, FTP. Modellen er enkel å resonnere om, og fordi tjeneren har én kjent adresse er det ingen tvil om hvem som skal kontaktes.</p>
+
+    <p>Den åpenbare ulempen er at tjeneren fort blir en flaskehals. Skal du distribuere en stor fil til en million klienter samtidig, må <em>én</em> maskin laste opp den filen en million ganger. Det skalerer dårlig — og det skal vi snart se på matematisk.</p>
+
+    <p>Den alternative modellen er <strong>peer-to-peer</strong>. Her finnes det ingen alltid-på-tjener. Vilkårlige endesystemer — <em>peers</em> — snakker direkte med hverandre. En peer ber om en tjeneste fra en annen peer, og leverer selv tjenester tilbake til andre. Den fascinerende egenskapen er <em>selv-skalering</em>: hver nye peer som kommer inn i systemet bringer ikke bare nye krav, men også ny kapasitet. Jo flere som vil ha filen, jo flere er det som kan dele filen videre.</p>
+
+    <p>Prisen man betaler er kompleksitet. Peers er kun til og fra koblet, IP-adressene deres skifter, og det finnes ingen sentral oversikt. Klassiske eksempler er BitTorrent (fildeling), KanKan (strømming) og Skype (VoIP).</p>
+
+    <div class="callout callout-blue">
+      <h4>Hybridvirkeligheten</h4>
+      <p>I praksis er nesten alle moderne systemer hybrider. Skype bruker peer-to-peer for selve samtalen, men trenger sentraliserte tjenere for å finne ut <em>hvor</em> motparten er. BitTorrent bruker P2P for filoverføringen, men ofte en sentralisert «tracker» eller distribuert hashtabell for å oppdage andre peers. Den rene formen er sjeldne; det viktige er å forstå begge modellene fordi systemer låner trekk fra begge.</p>
+    </div>
+
+    <div class="quiz" id="quiz1">
+      <div class="label">Sjekk forståelsen</div>
+      <div class="q-text">Hvorfor skalerer P2P-fildistribusjon prinsipielt bedre enn klient–server?</div>
+      <div class="options">
+        <button class="option" data-correct="false">Fordi peers ligger geografisk nærmere brukerne enn sentrale tjenere.</button>
+        <button class="option" data-correct="true">Fordi hver ny peer som ber om filen, samtidig bringer egen opplastningskapasitet inn i systemet.</button>
+        <button class="option" data-correct="false">Fordi P2P-protokoller bruker UDP istedenfor TCP og dermed unngår overhead.</button>
+        <button class="option" data-correct="false">Fordi tjeneren slipper å være på når peers først har koblet seg sammen.</button>
+      </div>
+      <div class="explanation">Riktig — dette er nøkkelen til selv-skalering. I klient–server er total opplastningskapasitet konstant (= u<sub>s</sub>). I P2P vokser den med antall peers, fordi hver peer både laster ned <em>og</em> laster opp.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 03 TRANSPORT ========== -->
+<section id="transport">
+  <div class="container">
+    <div class="section-badge">03 · Hva trenger appen fra laget under?</div>
+    <h2>Bestillingen til transportlaget</h2>
+    <p class="section-intro">En app er kresen. Den vil ha noen ting fra transportlaget — men ikke alle apper vil ha det samme.</p>
+
+    <p class="lead">Når du designer en applikasjonsprotokoll, må du velge hvilken transporttjeneste du skal sitte på. Det finnes to hovedvarianter på Internett — TCP og UDP — og de gir deg veldig forskjellige garantier. For å velge fornuftig må du vite hva appen din faktisk trenger.</p>
+
+    <p>Det er fire dimensjoner som spiller inn. <strong>Datapålitelighet</strong>: tåler appen at noen pakker forsvinner? Filoverføring krever 100 % pålitelighet — én tapt byte og hele filen er korrupt. Lyd og video kan derimot tåle litt tap; en glipp her og der gir litt knatring, ikke katastrofe. <strong>Tidskrav</strong>: må data komme frem innen en viss tid? Internettelefoni og spill trenger lav forsinkelse for å føles brukbart. En filnedlasting bryr seg ikke om ett sekund hit eller dit. <strong>Gjennomstrømning</strong>: trenger appen en minimumshastighet? Streaming-video gjør det. E-post gjør det ikke. <strong>Sikkerhet</strong>: skal data krypteres, integritetssjekkes, autentiseres?</p>
+
+    <h3>TCP vs. UDP, kort fortalt</h3>
+    <p><strong>TCP</strong> gir deg pålitelig overføring (alle byter kommer frem, i riktig rekkefølge), flytkontroll (avsender overstyrer ikke en treg mottaker) og overbelastningskontroll (avsender bremser når nettet er stappet). I tillegg er TCP forbindelsesorientert — det må settes opp en forbindelse mellom partene før data kan flyte. TCP gir <em>ikke</em> tidsgarantier eller minimum gjennomstrømning, og det gir heller ikke sikkerhet i seg selv.</p>
+
+    <p><strong>UDP</strong> er det motsatte: ingen pålitelighet, ingen flytkontroll, ingen overbelastningskontroll, ingen forbindelsesoppsett. Du sender en pakke, den kommer kanskje frem, kanskje ikke. Hvorfor finnes UDP da? Fordi det er enkelt og raskt, og fordi noen apper foretrekker å ta hånd om pålitelighet selv — eller faktisk ikke vil ha den. Sanntids stemmesamtaler vil heller miste noen pakker enn å vente på retransmisjoner.</p>
+
+    <table>
+      <thead>
+        <tr><th>Applikasjon</th><th>Datatap</th><th>Gjennomstrømning</th><th>Tidssensitiv?</th><th>Transport</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Filoverføring / nedlasting</td><td>Ingen tap</td><td>Elastisk</td><td>Nei</td><td class="mono-cell">TCP</td></tr>
+        <tr><td>E-post</td><td>Ingen tap</td><td>Elastisk</td><td>Nei</td><td class="mono-cell">TCP</td></tr>
+        <tr><td>Webdokumenter</td><td>Ingen tap</td><td>Elastisk</td><td>Nei</td><td class="mono-cell">TCP</td></tr>
+        <tr><td>Sanntid lyd/video</td><td>Tolererer tap</td><td>5 kbps – 5 Mbps</td><td>Ja, 10-talls ms</td><td class="mono-cell">TCP eller UDP</td></tr>
+        <tr><td>Strømmet lyd/video</td><td>Tolererer tap</td><td>10 kbps – 5 Mbps</td><td>Ja, få sekunder</td><td class="mono-cell">TCP</td></tr>
+        <tr><td>Interaktive spill</td><td>Tolererer tap</td><td>Få kbps og opp</td><td>Ja, 10-talls ms</td><td class="mono-cell">UDP / TCP</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Sikre TCP med TLS</h3>
+    <p>Vanlige TCP- og UDP-sockets er ukrypterte. Sender du et passord gjennom en vanlig TCP-socket, vandrer det i klartekst over Internett — og hvem som helst på veien kan lese det. Løsningen heter <strong>Transport Layer Security</strong> (TLS), som ligger som et lag oppå TCP og gir kryptering, dataintegritet og endepunktsautentisering. TLS er implementert som biblioteker i applikasjonslaget — apper kaller TLS-funksjoner, som i sin tur snakker med TCP. Klartekst sendt inn i en TLS-socket kommer ut igjen i den andre enden, men over nettet har det vandret kryptert.</p>
+  </div>
+</section>
+
+<!-- ========== 04 HTTP ========== -->
+<section id="http">
+  <div class="container">
+    <div class="section-badge">04 · Web og HTTP</div>
+    <h2>Protokollen som lager en webside</h2>
+    <p class="section-intro">Når du skriver en URL i nettleseren, hva skjer egentlig? Svaret er HTTP — Webens applikasjonsprotokoll, og kanskje den mest brukte protokollen i verden.</p>
+
+    <p class="lead">En webside er sjelden én ting. Den er en <em>HTML-fil</em> som refererer til andre objekter — bilder, stylesheets, skript, fonter, videoer — og hvert av disse objektene kan hente fra forskjellige tjenere på Internett. Når nettleseren skal vise en side, må den først hente HTML-en, deretter parse den for å finne ut hvilke andre objekter som trengs, og så hente alle disse også. Dette er en koreografert ballett av forespørsler og svar, og det er HTTP som dirigerer alt sammen.</p>
+
+    <p>HTTP står for <em>HyperText Transfer Protocol</em>. Den følger en klient–server-modell: nettleseren er klienten som sender forespørsler, webserveren er tjeneren som svarer. HTTP bruker TCP under panseret — fordi vi trenger pålitelig overføring for at HTML-en ikke skal ankomme korrupt. Klienten initierer en TCP-forbindelse til tjeneren på port 80 (eller 443 for HTTPS), tjeneren aksepterer, så utveksles HTTP-meldingene, og til slutt lukkes forbindelsen.</p>
+
+    <p>En kritisk egenskap: HTTP er <strong>tilstandsløst</strong>. Tjeneren husker ingenting om tidligere forespørsler fra samme klient. Hver forespørsel er en blank tavle. Det høres ut som en svakhet — og vi skal se at det skaper utfordringer som må løses med cookies — men det er også en enorm styrke. Tilstandsløse protokoller er enkle å implementere, enkle å skalere, og krasjer en tjener kan en ny ta over uten å trenge å rekonstruere noen «sesjonstilstand».</p>
+
+    <h3>To smaker av HTTP-forbindelser</h3>
+    <p>I tidlig HTTP-tid (HTTP/1.0) brukte man <strong>ikke-persistente</strong> forbindelser: én TCP-forbindelse per objekt. Du åpner forbindelsen, henter HTML-en, lukker. Åpner ny forbindelse, henter første bilde, lukker. Åpner ny forbindelse, henter andre bilde, lukker. For en side med ti bilder betyr det elleve TCP-oppsett. Hvert oppsett koster én RTT bare for å komme i gang, pluss OS-overhead.</p>
+
+    <p>HTTP/1.1 introduserte <strong>persistente</strong> forbindelser: åpne én TCP-forbindelse, send mange forespørsler over den, lukk når du er ferdig. Forskjellen kan virke liten, men den er stor — særlig over forbindelser med høy RTT.</p>
+
+    <h3>Responstid: hvorfor RTT betyr alt</h3>
+    <p>La oss regne. <strong>RTT</strong> (round-trip time) er tiden det tar for en liten pakke å reise fra klient til tjener og tilbake. For en ikke-persistent HTTP-forespørsel om ett objekt:</p>
+
+    <figure class="fig-frame">
+      <svg viewBox="0 0 700 320" xmlns="http://www.w3.org/2000/svg">
+        <line x1="180" y1="40" x2="180" y2="290" stroke="#6b6257" stroke-width="1"/>
+        <line x1="540" y1="40" x2="540" y2="290" stroke="#6b6257" stroke-width="1"/>
+        <text x="180" y="28" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#6b6257" font-weight="600">KLIENT</text>
+        <text x="540" y="28" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#6b6257" font-weight="600">TJENER</text>
+        <line x1="180" y1="60" x2="540" y2="90" stroke="#b04428" stroke-width="1.3"/>
+        <line x1="540" y1="90" x2="180" y2="120" stroke="#b04428" stroke-width="1.3"/>
+        <text x="65" y="68" font-family="Newsreader" font-size="13" font-style="italic" fill="#1a1612">åpner TCP</text>
+        <g transform="translate(360,75) rotate(4.76364169043314)"><text x="0" y="-14" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Mono" font-size="11" fill="#b04428">RTT</text></g>
+        <line x1="180" y1="135" x2="540" y2="165" stroke="#2d4a7a" stroke-width="1.3"/>
+        <line x1="540" y1="165" x2="180" y2="195" stroke="#2d4a7a" stroke-width="1.3"/>
+        <text x="65" y="143" font-family="Newsreader" font-size="13" font-style="italic" fill="#1a1612">ber om fil</text>
+        <g transform="translate(360,150) rotate(4.76364169043314)"><text x="0" y="-14" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Mono" font-size="11" fill="#2d4a7a">RTT</text></g>
+        <rect x="170" y="195" width="20" height="80" fill="#3d6b3a"/>
+        <text x="65" y="240" font-family="Newsreader" font-size="13" font-style="italic" fill="#1a1612">fil mottatt</text>
+        <text x="610" y="240" text-anchor="start" font-family="IBM Plex Mono" font-size="11" fill="#3d6b3a">overføring</text>
+        <text x="610" y="254" text-anchor="start" font-family="IBM Plex Mono" font-size="11" fill="#3d6b3a">av fil</text>
+        <text x="350" y="305" text-anchor="middle" font-family="Newsreader" font-size="14" font-style="italic" fill="#8a3420">total = 2·RTT + overføringstid</text>
+      </svg>
+      <figcaption>Ikke-persistent HTTP: én RTT for TCP-oppsett, én RTT for forespørsel og start av svar, pluss tiden det tar å overføre selve filen.</figcaption>
+    </figure>
+
+    <p>Persistent HTTP fjerner den første RTT-en for hvert ekstra objekt — du betaler bare TCP-oppsettet én gang, så kan du sende den ene forespørselen etter den andre over samme forbindelse. Klienten kan til og med pipeline forespørslene: send forespørsel for objekt 2 før svaret på objekt 1 er kommet i havn. For en side med mange referanser kan dette halvere lastetiden.</p>
+
+    <div class="quiz" id="quiz-http-conn">
+      <div class="label">Sjekk forståelsen</div>
+      <div class="q-text">En webside inneholder en HTML-fil og 8 bilder, alle på samme tjener. Med ikke-persistent HTTP (ingen parallelle forbindelser) — hvor mange TCP-forbindelser må opprettes, og hva er minimum antall RTT-er for å laste hele siden?</div>
+      <div class="options">
+        <button class="option" data-correct="false">1 forbindelse, 9 RTT-er</button>
+        <button class="option" data-correct="false">9 forbindelser, 9 RTT-er</button>
+        <button class="option" data-correct="true">9 forbindelser, 18 RTT-er (pluss overføringstid)</button>
+        <button class="option" data-correct="false">9 forbindelser, 10 RTT-er</button>
+      </div>
+      <div class="explanation">Med ikke-persistent HTTP trenger hvert objekt sin egen TCP-forbindelse, altså 9 stykker (1 HTML + 8 bilder). Hver forbindelse koster 2 RTT-er (1 for TCP-oppsett + 1 for forespørsel/svar), totalt 18 RTT-er pluss selve overføringstiden. Med persistent HTTP ville du klart deg med 1 forbindelse og 10 RTT-er (1 for TCP-oppsett + 1 per objekt) — eller enda mindre med pipelining.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 05 MELDINGER ========== -->
+<section id="meldinger">
+  <div class="container">
+    <div class="section-badge">05 · HTTP-meldingen, brettet ut</div>
+    <h2>Hva en forespørsel og et svar faktisk inneholder</h2>
+    <p class="section-intro">HTTP-meldinger er bemerkelsesverdig lesbare. Du kan i praksis snakke med en webserver fra et tastatur via Telnet.</p>
+
+    <p>Det finnes to typer HTTP-meldinger: forespørsler (sendt fra klient til tjener) og svar (tjener til klient). Begge er rent ASCII — ingen binær obscurité — og består av tre deler: en startlinje, et antall hodelinjer, og en valgfri kropp.</p>
+
+    <div class="http-msg">
+      <div class="panel">
+        <h5>Forespørsel</h5>
+<pre><span class="kw">GET</span> /index.html HTTP/1.1
+Host: www.cs.umass.edu
+User-Agent: Firefox/3.6
+Accept: text/html
+Accept-Language: en-us,en
+Accept-Encoding: gzip,deflate
+Connection: keep-alive
+
+<span class="c-cmt">(tom linje markerer slutt)</span></pre>
+      </div>
+      <div class="panel">
+        <h5>Svar</h5>
+<pre>HTTP/1.1 <span class="kw">200 OK</span>
+Date: Sun, 26 Sep 2010 20:09:20 GMT
+Server: Apache/2.0.52
+Last-Modified: Tue, 30 Oct 2007
+Content-Length: 2652
+Content-Type: text/html
+
+&lt;html&gt;...&lt;/html&gt;</pre>
+      </div>
+    </div>
+
+    <p>Forespørselens første linje — kalt <em>request line</em> — har formen <code>METODE  URL  VERSJON</code>. Hodelinjene følger som <code>navn: verdi</code>. En tom linje (CRLF) markerer slutten på hodet. Etter hodet kan det komme en kropp, for eksempel data fra et utfylt skjema.</p>
+
+    <h3>Metodene</h3>
+    <p>HTTP definerer flere metoder, og hver har sin tydelige rolle. <strong>GET</strong> ber om et objekt; eventuelle parametre legges i URL-en etter et spørsmålstegn. <strong>POST</strong> sender data til tjeneren — typisk fra et webskjema — i forespørselens kropp. <strong>HEAD</strong> ber om hodet til et objekt uten selve innholdet; nyttig for debugging og for cacher som vil sjekke om noe er endret. <strong>PUT</strong> laster opp en ny fil til en angitt URL og erstatter eventuelt eksisterende innhold der.</p>
+
+    <h3>Statuskoder</h3>
+    <p>Svarets første linje inneholder en statuskode på tre sifre. Du kjenner sikkert noen av dem allerede:</p>
+    <table>
+      <tbody>
+        <tr><td class="mono-cell">200 OK</td><td>Forespørselen lyktes; objektet følger med i svaret.</td></tr>
+        <tr><td class="mono-cell">301 Moved Permanently</td><td>Objektet er flyttet; ny adresse oppgis i <code>Location</code>-hodet.</td></tr>
+        <tr><td class="mono-cell">400 Bad Request</td><td>Tjeneren forstod ikke forespørselen.</td></tr>
+        <tr><td class="mono-cell">404 Not Found</td><td>Det forespurte dokumentet finnes ikke på tjeneren.</td></tr>
+        <tr><td class="mono-cell">505 HTTP Version Not Supported</td><td>Tjeneren støtter ikke den HTTP-versjonen klienten brukte.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <h4>Prøv det selv</h4>
+      <p>Du kan snakke direkte med en webserver fra terminalen. Skriv <code>telnet gaia.cs.umass.edu 80</code>, så har du en TCP-forbindelse på port 80. Skriv en GET-forespørsel manuelt (avslutt med to enter), og se rå HTTP-respons komme tilbake. Det er én av de hurtigste måtene å avmystifisere webens innerste virkemåte på.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 06 COOKIES ========== -->
+<section id="cookies">
+  <div class="container">
+    <div class="section-badge">06 · Tilstand i en tilstandsløs verden</div>
+    <h2>Cookies, eller hvorfor nettleseren din vet hvem du er</h2>
+    <p class="section-intro">HTTP er tilstandsløs — men handlekurven din i nettbutikken vet jo hva du har lagt i den. Hvordan henger det sammen?</p>
+
+    <p class="lead">Tilstandsløsheten i HTTP er en velsignelse for skalerbarhet og enkelhet, men en forbannelse hvis du faktisk vil bygge en applikasjon der brukeren skal kunne logge inn, fylle en handlekurv, eller fortsette der hen slapp i går. Hvordan kan en tjener kjenne igjen den samme brukeren mellom uavhengige forespørsler? Svaret er en av Webens viktigste oppfinnelser: <strong>cookies</strong>.</p>
+
+    <p>Idéen er enkel. Første gang en bruker besøker et nettsted, sender tjeneren en unik identifikator tilbake i et spesielt hodefelt — <code>Set-Cookie: 1678</code>. Nettleseren lagrer denne i en cookie-fil, knyttet til domenet. Neste gang brukeren ber om noe fra samme nettsted, legger nettleseren automatisk ved cookien i forespørselen — <code>Cookie: 1678</code>. Nå kan tjeneren slå opp identifikatoren i sin egen database og finne ut: «Aha, det er den brukeren som la to bøker i handlekurven for ti minutter siden.»</p>
+
+    <p>Det er fire bevegelige deler i systemet: et <em>Set-Cookie</em>-hode i et HTTP-svar, et <em>Cookie</em>-hode i påfølgende HTTP-forespørsler, en cookie-fil på brukerens maskin (administrert av nettleseren), og en database på tjenersiden der cookien knyttes til faktisk informasjon.</p>
+
+    <div class="stepper" id="cookie-stepper">
+      <div class="label">Cookie-flyt — steg for steg</div>
+      <div class="stage">
+        <svg viewBox="0 0 600 240" xmlns="http://www.w3.org/2000/svg" id="cookie-svg">
+          <rect x="40" y="40" width="120" height="160" fill="#fdfaf2" stroke="#c9c0ae"/>
+          <text x="100" y="60" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#6b6257">KLIENT</text>
+          <rect x="55" y="75" width="90" height="40" fill="#e8e3d6" stroke="#c9c0ae" id="cookie-store"/>
+          <text x="100" y="92" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">cookie-fil</text>
+          <text x="100" y="106" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428" id="cookie-content">(tom)</text>
+          <rect x="440" y="40" width="120" height="160" fill="#fdfaf2" stroke="#c9c0ae"/>
+          <text x="500" y="60" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#6b6257">TJENER</text>
+          <rect x="455" y="140" width="90" height="50" fill="#e8e3d6" stroke="#c9c0ae"/>
+          <text x="500" y="158" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">database</text>
+          <text x="500" y="175" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428" id="db-content">(tom)</text>
+          <g id="arrow-group"></g>
+        </svg>
+      </div>
+      <div class="step-desc" id="cookie-step-text">Første besøk: brukeren kontakter tjeneren uten cookie.</div>
+      <div class="controls">
+        <button id="cs-prev" disabled>‹ Forrige</button>
+        <span class="progress" id="cookie-counter">Steg 1 / 5</span>
+        <button id="cs-next">Neste ›</button>
+      </div>
+    </div>
+
+    <p>Cookies brukes til mye nyttig: autorisasjon (hvem er du innlogget som?), handlekurver, anbefalinger, sesjonstilstand for webmail. Men de er også en av hovedmekanismene bak sporing på nettet. <strong>Tredjeparts persistente cookies</strong> — cookies satt av domener som ikke er det du ser i adressefeltet — gjør at samme identifikator kan følge deg på tvers av mange forskjellige nettsteder, og bygge en svært detaljert profil av aktiviteten din.</p>
+
+    <div class="callout callout-blue">
+      <h4>Norske regler fra 2025</h4>
+      <p>Stortinget har vedtatt en ny ekomlov som trådte i kraft 1. januar 2025. Den krever at samtykke til informasjonskapsler oppfyller GDPR-kravene: frivillig, spesifikt, informert, utvetydig, gitt gjennom en aktiv handling, dokumenterbart, og mulig å trekke tilbake like lett som det ble gitt. Dette er grunnen til at nesten alle nettsteder nå viser deg en cookie-banner ved første besøk.</p>
+    </div>
+
+    <div class="reveal" id="reveal-cookies">
+      <div class="q">HTTP er tilstandsløst, men cookies gir tilstand. Hvorfor valgte man ikke bare å gjøre HTTP tilstandsbevart fra starten, i stedet for å legge på cookies etterpå?</div>
+      <button onclick="document.getElementById('reveal-cookies-ans').classList.add('show')">Vis svar</button>
+      <div class="answer" id="reveal-cookies-ans">
+        <p>Tilstandsløshet er en bevisst designbeslutning som gir store fordeler: tjenere trenger ikke huske noe mellom forespørsler, noe som gjør det enkelt å skalere (legg til flere tjenere bak en lastbalanser — en hvilken som helst av dem kan svare på en hvilken som helst forespørsel). Hvis tjeneren krasjer, trenger den ikke å rekonstruere noen sesjonstilstand. Tilstandsløse protokoller er også enklere å implementere og enklere å feilsøke. Cookies lar deg legge til tilstand <em>der du trenger det</em>, uten å påtvinge det på hele protokollen. Det er et «opt-in»-system: bare de applikasjonene som faktisk trenger tilstand, betaler kostnaden.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 07 CACHE ========== -->
+<section id="cache">
+  <div class="container">
+    <div class="section-badge">07 · Web-cache og betinget GET</div>
+    <h2>Ikke hent det du allerede har</h2>
+    <p class="section-intro">Den raskeste forespørselen er den du aldri sender.</p>
+
+    <p class="lead">En <strong>web-cache</strong> — eller proxy-tjener — er en mellommann som husker tidligere svar. Brukerens nettleser konfigureres til å sende alle HTTP-forespørsler gjennom cachen istedenfor direkte til opprinnelses-tjeneren. Når en forespørsel kommer inn, sjekker cachen først om den allerede har objektet. Hvis ja, leverer den det umiddelbart. Hvis nei, henter den objektet fra opprinnelses-tjeneren, lagrer en kopi, og leverer det videre til klienten.</p>
+
+    <p>Cachen fungerer altså samtidig som tjener (overfor klienten) og som klient (overfor opprinnelses-tjeneren). Dette gir to viktige fordeler: <strong>kortere responstid</strong> for brukeren, fordi cachen typisk er nærmere enn opprinnelses-tjeneren, og <strong>mindre trafikk</strong> på institusjonens aksesslinje, fordi populært innhold bare må lastes ned én gang. For en universitets-ISP eller et kontornettverk kan dette spare enorme mengder båndbredde.</p>
+
+    <h3>Problemet: hvordan vet cachen at den har en gyldig kopi?</h3>
+    <p>Hva om innholdet på opprinnelses-tjeneren er endret siden cachen lagret kopien sin? Da serverer cachen utdatert innhold til brukeren — pinlig. Løsningen er <strong>betinget GET</strong>. Cachen sender en vanlig GET-forespørsel, men legger til et hodefelt: <code>If-Modified-Since: &lt;dato&gt;</code>.</p>
+
+    <p>Tjeneren sjekker om objektet er endret etter den datoen. Hvis ikke, svarer den med <code>304 Not Modified</code> — en liten melding helt uten innhold. Cachen vet da at dens versjon fortsatt er gyldig og kan trygt levere den. Hvis objektet er endret, svarer tjeneren med <code>200 OK</code> og det nye innholdet, akkurat som en vanlig GET. Dette er en elegant optimalisering: i det vanlige tilfellet — der innholdet ikke har endret seg — slipper man å overføre objektet i det hele tatt, bare 304-meldingen.</p>
+
+    <figure class="fig-frame">
+      <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg">
+        <line x1="120" y1="30" x2="120" y2="200" stroke="#6b6257"/>
+        <line x1="580" y1="30" x2="580" y2="200" stroke="#6b6257"/>
+        <text x="120" y="20" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#6b6257">CACHE</text>
+        <text x="580" y="20" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#6b6257">TJENER</text>
+        <line x1="120" y1="55" x2="580" y2="80" stroke="#2d4a7a" stroke-width="1.3"/>
+        <text x="350" y="62" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">GET med If-Modified-Since: 30. okt</text>
+        <line x1="580" y1="100" x2="120" y2="125" stroke="#3d6b3a" stroke-width="1.3"/>
+        <text x="350" y="110" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#3d6b3a">304 Not Modified  (tomt svar)</text>
+        <line x1="40" y1="145" x2="660" y2="145" stroke="#c9c0ae" stroke-dasharray="3,3"/>
+        <line x1="120" y1="160" x2="580" y2="180" stroke="#2d4a7a" stroke-width="1.3"/>
+        <text x="350" y="167" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">GET med If-Modified-Since: 30. okt</text>
+        <line x1="580" y1="195" x2="120" y2="215" stroke="#b04428" stroke-width="2.5"/>
+        <text x="350" y="208" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">200 OK  + nytt innhold</text>
+        <text x="690" y="92" text-anchor="end" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">uendret</text>
+        <text x="690" y="195" text-anchor="end" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">endret</text>
+      </svg>
+      <figcaption>Betinget GET. Hvis objektet er uendret, slipper man hele overføringen og får bare en bitteliten 304-melding tilbake.</figcaption>
+    </figure>
+
+    <div class="quiz" id="quiz-cache">
+      <div class="label">Sjekk forståelsen</div>
+      <div class="q-text">En web-cache har en lagret kopi av et objekt. Hva sender den til opprinnelses-tjeneren for å sjekke om kopien fortsatt er gyldig?</div>
+      <div class="options">
+        <button class="option" data-correct="false">En HEAD-forespørsel, som alltid returnerer uten innhold.</button>
+        <button class="option" data-correct="false">En vanlig GET, og sammenligner svaret med sin egen kopi.</button>
+        <button class="option" data-correct="true">En GET med <code>If-Modified-Since</code>-hodet satt til datoen kopien ble lagret.</button>
+        <button class="option" data-correct="false">En DNS-forespørsel for å sjekke om tjeneren har endret IP-adresse.</button>
+      </div>
+      <div class="explanation">Betinget GET er en vanlig GET-forespørsel med et ekstra hodefelt — <code>If-Modified-Since</code> — som inneholder datoen cachen sist hentet objektet. Tjeneren svarer med <code>304 Not Modified</code> (ingen kropp) hvis objektet er uendret, eller <code>200 OK</code> med det nye innholdet hvis det er endret. Dette sparer båndbredde i det vanlige tilfellet der innholdet ikke har endret seg.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 08 HTTP/2 ========== -->
+<section id="http2">
+  <div class="container">
+    <div class="section-badge">08 · HTTP/2 og hode-blokkeringen</div>
+    <h2>Når én stor fil blokkerer alt det andre</h2>
+    <p class="section-intro">HTTP/1.1 var bra, men det hadde ett irriterende problem som HTTP/2 ble laget for å fikse.</p>
+
+    <p class="lead">HTTP/1.1 lot deg pipelinje forespørsler over én TCP-forbindelse, men tjeneren svarte i samme rekkefølge som forespørslene kom (FCFS — first-come-first-served). Forestill deg en webside som inneholder én stor video og tre små bilder. Klienten ber om alle fire i rekkefølge: O₁ (videoen), O₂, O₃, O₄. Tjeneren begynner å sende O₁, og fordi den er stor, må de tre små bildene vente bak i køen. Dette kalles <strong>head-of-line-blokkering</strong> — det fremste objektet sperrer for alt det andre.</p>
+
+    <p>Resultatet er at brukeren ser en blank side mens videoen overføres, selv om de tre små bildene kunne vært overført på et øyeblikk. Nettleserens hovedtriks for å omgå dette i HTTP/1.1 var å åpne <em>flere parallelle TCP-forbindelser</em> til samme tjener, slik at de små objektene kunne hentes parallelt med det store. Det fungerer, men det er tungvint og svekker overbelastningskontrollen.</p>
+
+    <p><strong>HTTP/2</strong> (RFC 7540, 2015) løser dette ved å dele objekter opp i mindre <em>frames</em> og blande sammen rammene fra forskjellige objekter på samme forbindelse. Tjeneren kan også prioritere rammer ut fra hva klienten har bedt om — ikke nødvendigvis FCFS. Tre små objekter får da overført rammene sine mellom rammer fra det store objektet, og kommer raskt frem mens det store fortsatt overføres.</p>
+
+    <p>HTTP/2 introduserte også <strong>server push</strong>: tjeneren kan sende objekter til klienten <em>før klienten har bedt om dem</em>. Når tjeneren mottar en forespørsel om en HTML-side, vet den at klienten snart vil trenge CSS-filen og noen bilder — og kan proaktivt dytte disse ut i stedet for å vente på at klienten parser HTML-en og sender nye forespørsler. Dette eliminerer én ekstra RTT for hvert objekt som pushes.</p>
+
+    <figure class="fig-frame">
+      <svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg">
+        <text x="170" y="22" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="600" fill="#6b6257">HTTP/1.1</text>
+        <text x="520" y="22" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="600" fill="#6b6257">HTTP/2</text>
+        <rect x="40" y="40" width="240" height="20" fill="#2d4a7a"/>
+        <text x="160" y="55" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#fdfaf2">O₁ (stor)</text>
+        <rect x="282" y="40" width="14" height="20" fill="#c68a1f"/>
+        <text x="289" y="55" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#fdfaf2">O₂</text>
+        <rect x="298" y="40" width="14" height="20" fill="#3d6b3a"/>
+        <text x="305" y="55" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#fdfaf2">O₃</text>
+        <rect x="314" y="40" width="14" height="20" fill="#b04428"/>
+        <text x="321" y="55" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#fdfaf2">O₄</text>
+        <text x="170" y="90" text-anchor="middle" font-family="Newsreader" font-size="12" font-style="italic" fill="#8a3420">O₂, O₃, O₄ må vente</text>
+        <g transform="translate(390,0)">
+          <rect x="0" y="40" width="20" height="20" fill="#2d4a7a"/>
+          <rect x="20" y="40" width="14" height="20" fill="#c68a1f"/>
+          <rect x="34" y="40" width="20" height="20" fill="#2d4a7a"/>
+          <rect x="54" y="40" width="14" height="20" fill="#3d6b3a"/>
+          <rect x="68" y="40" width="20" height="20" fill="#2d4a7a"/>
+          <rect x="88" y="40" width="14" height="20" fill="#b04428"/>
+          <rect x="102" y="40" width="20" height="20" fill="#2d4a7a"/>
+          <rect x="122" y="40" width="20" height="20" fill="#2d4a7a"/>
+          <rect x="142" y="40" width="20" height="20" fill="#2d4a7a"/>
+          <rect x="162" y="40" width="20" height="20" fill="#2d4a7a"/>
+          <rect x="182" y="40" width="20" height="20" fill="#2d4a7a"/>
+          <rect x="202" y="40" width="20" height="20" fill="#2d4a7a"/>
+        </g>
+        <text x="520" y="90" text-anchor="middle" font-family="Newsreader" font-size="12" font-style="italic" fill="#3d6b3a">små objekter blandet inn — alle leveres raskt</text>
+        <text x="40" y="118" font-family="IBM Plex Sans" font-size="10" font-weight="600" fill="#9a9085">tid →</text>
+        <text x="40" y="136" font-family="IBM Plex Sans" font-size="11" font-weight="600" fill="#6b6257">LEVERINGSTIDSPUNKT</text>
+        <line x1="40" y1="146" x2="660" y2="146" stroke="#c9c0ae"/>
+        <text x="40" y="162" font-family="Newsreader" font-size="13" fill="#1a1612">HTTP/1.1:</text>
+        <line x1="468" y1="146" x2="468" y2="156" stroke="#2d4a7a" stroke-width="2"/>
+        <text x="468" y="176" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#2d4a7a">O₁</text>
+        <line x1="502" y1="146" x2="502" y2="156" stroke="#c68a1f" stroke-width="2"/>
+        <text x="502" y="176" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#c68a1f">O₂</text>
+        <line x1="526" y1="146" x2="526" y2="156" stroke="#3d6b3a" stroke-width="2"/>
+        <text x="526" y="176" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#3d6b3a">O₃</text>
+        <line x1="550" y1="146" x2="550" y2="156" stroke="#b04428" stroke-width="2"/>
+        <text x="550" y="176" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#b04428">O₄</text>
+        <text x="40" y="194" font-family="Newsreader" font-size="13" fill="#1a1612">HTTP/2:</text>
+        <line x1="168" y1="146" x2="168" y2="156" stroke="#c68a1f" stroke-width="2"/>
+        <text x="168" y="208" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#c68a1f">O₂</text>
+        <line x1="198" y1="146" x2="198" y2="156" stroke="#3d6b3a" stroke-width="2"/>
+        <text x="198" y="208" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#3d6b3a">O₃</text>
+        <line x1="228" y1="146" x2="228" y2="156" stroke="#b04428" stroke-width="2"/>
+        <text x="228" y="208" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#b04428">O₄</text>
+        <line x1="318" y1="146" x2="318" y2="156" stroke="#2d4a7a" stroke-width="2"/>
+        <text x="318" y="208" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#2d4a7a">O₁ (litt forsinket)</text>
+      </svg>
+      <figcaption>HTTP/1.1 leverer i bestilt rekkefølge — store objekter blokkerer små. HTTP/2 fletter rammer fra forskjellige objekter, slik at små objekter ikke må vente.</figcaption>
+    </figure>
+
+    <p>HTTP/2 har likevel et gjenværende problem: det ligger fortsatt på <em>én</em> TCP-forbindelse, og hvis en TCP-pakke går tapt, må alle objektene vente på retransmisjonen. <strong>HTTP/3</strong> løser dette ved å bytte ut TCP med en ny transportprotokoll kalt <strong>QUIC</strong>, bygd på UDP. QUIC gir hver strøm sin egen uavhengige feilhåndtering, slik at et pakketap i én strøm ikke blokkerer de andre. Mer om dette i kapittelet om transportlaget.</p>
+  </div>
+</section>
+</main>
+
+<nav class="page-nav">
+  <div class="container">
+    <a href="p2p-video-cdn.html" class="next"><span class="nav-label">Neste &rarr;</span><span class="nav-title">P2P, video og CDN</span></a>
+  </div>
+</nav>
+
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Vår 2026</p>
+  </div>
+</footer>
+
+<script>
+// ========== QUIZ ==========
+function setupQuiz(id) {
+  var quiz = document.getElementById(id);
+  if (!quiz) return;
+  var opts = quiz.querySelectorAll('.option');
+  var fb = quiz.querySelector('.explanation');
+  opts.forEach(function(opt) {
+    opt.addEventListener('click', function() {
+      opts.forEach(function(o) { o.classList.remove('correct','incorrect'); o.disabled = true; });
+      var correct = opt.dataset.correct === 'true';
+      if (correct) {
+        opt.classList.add('correct');
+      } else {
+        opt.classList.add('incorrect');
+        opts.forEach(function(o) { if (o.dataset.correct === 'true') o.classList.add('correct'); });
+      }
+      if (fb) fb.classList.add('show');
+    });
+  });
+}
+setupQuiz('quiz1');
+setupQuiz('quiz-http-conn');
+setupQuiz('quiz-cache');
+
+// ========== COOKIE STEPPER ==========
+(function() {
+  var steps = [
+    {
+      text: 'Første besøk: brukeren kontakter tjeneren uten cookie.',
+      cookie: '(tom)',
+      db: '(tom)',
+      arrows: '<line x1="160" y1="100" x2="440" y2="100" stroke="#2d4a7a" stroke-width="1.5" marker-end="url(#a1)"/><text x="300" y="92" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">HTTP request</text>'
+    },
+    {
+      text: 'Tjeneren oppretter en unik ID for brukeren og lagrer den i sin database.',
+      cookie: '(tom)',
+      db: 'bruker → 1678',
+      arrows: '<rect x="455" y="140" width="90" height="50" fill="#fff5d0" stroke="#c68a1f"/>'
+    },
+    {
+      text: 'Svaret inneholder Set-Cookie: 1678. Nettleseren lagrer cookien.',
+      cookie: 'site → 1678',
+      db: 'bruker → 1678',
+      arrows: '<line x1="440" y1="100" x2="160" y2="100" stroke="#3d6b3a" stroke-width="1.5" marker-end="url(#a2)"/><text x="300" y="92" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#3d6b3a">Set-Cookie: 1678</text>'
+    },
+    {
+      text: 'Senere forespørsler legger automatisk ved Cookie: 1678. Tjeneren kjenner igjen brukeren.',
+      cookie: 'site → 1678',
+      db: 'bruker → 1678',
+      arrows: '<line x1="160" y1="100" x2="440" y2="100" stroke="#2d4a7a" stroke-width="1.5" marker-end="url(#a1)"/><text x="300" y="92" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Cookie: 1678</text>'
+    },
+    {
+      text: 'Selv en uke senere — så lenge cookien finnes — vet tjeneren hvem brukeren er.',
+      cookie: 'site → 1678',
+      db: 'bruker → 1678 (+ historikk)',
+      arrows: '<line x1="160" y1="100" x2="440" y2="100" stroke="#2d4a7a" stroke-width="1.5" marker-end="url(#a1)"/><text x="300" y="92" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Cookie: 1678  (uker senere)</text>'
+    }
+  ];
+  var idx = 0;
+  var svg = document.getElementById('cookie-svg');
+  var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  defs.innerHTML = '<marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2d4a7a"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3d6b3a"/></marker>';
+  svg.insertBefore(defs, svg.firstChild);
+
+  var text = document.getElementById('cookie-step-text');
+  var counter = document.getElementById('cookie-counter');
+  var cookieEl = document.getElementById('cookie-content');
+  var dbEl = document.getElementById('db-content');
+  var arrowGroup = document.getElementById('arrow-group');
+  var prev = document.getElementById('cs-prev');
+  var next = document.getElementById('cs-next');
+
+  function render() {
+    var s = steps[idx];
+    text.textContent = s.text;
+    counter.textContent = 'Steg ' + (idx+1) + ' / ' + steps.length;
+    cookieEl.textContent = s.cookie;
+    dbEl.textContent = s.db;
+    arrowGroup.innerHTML = s.arrows;
+    prev.disabled = (idx === 0);
+    next.disabled = (idx === steps.length - 1);
+  }
+  prev.addEventListener('click', function() { if (idx > 0) { idx--; render(); }});
+  next.addEventListener('click', function() { if (idx < steps.length - 1) { idx++; render(); }});
+  render();
+})();
+</script>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

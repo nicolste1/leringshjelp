@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 5 — Nettverkslaget: Kontrollplanet</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+<main data-chapter="Kapittel 5: Nettverkslaget – Kontrollplanet">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Kapittel 5 · Nettverkslaget</div>
+  <h1>Nettverkslaget:<br><em>Kontrollplanet</em></h1>
+  <p class="lede">I kapittel 4 så vi hvordan en enkelt ruter flytter pakker fra inngang til utgang — dataplanet. Men hvem bestemmer <em>hvilken</em> utgang som er riktig? Det er kontrollplanets jobb: å sørge for at tusenvis av rutere er enige om veien, slik at pakken din faktisk kommer frem.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Deler</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+  </ol>
+</div>
+</nav>
+
+<!-- ============ BIG PICTURE ============ -->
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Helhetsbilde</div>
+  <h2>GPS-en inne i nettverket</h2>
+  <p class="section-intro">Kontrollplanet er den usynlige hjernen som beregner ruten — før dataplanet løfter en eneste pakke.</p>
+
+  <p>Tenk på det slik: du sitter i en bil og skal fra Trondheim til Bergen. <strong>Dataplanet</strong> er selve bilen — rattet, pedalene, motoren som fysisk flytter deg langs veien. Men bilen alene er ubrukelig uten en plan for <em>hvilken</em> vei du skal ta. <strong>Kontrollplanet</strong> er GPS-en. Den samler inn kart over alle veiene, beregner den beste ruten, og forteller bilen ved hvert kryss: «sving til venstre her». Uten GPS-en ville bilen bare stått på tomgang i hvert eneste kryss, uten å vite hvilken retning den skulle.</p>
+
+  <p>I et ekte nettverk er dette enda mer imponerende. Det finnes ikke bare én GPS som sitter på toppen og styrer alt. I det tradisjonelle internett kjører <em>hver eneste ruter sin egen GPS-beregning</em>. De snakker med naboruterne sine, utveksler informasjon om hvilke destinasjoner de kan nå og hva det koster, og gradvis — gjennom rutingalgoritmer — blir alle enige om en konsistent forwarding-tabell. Alternativet er SDN (Software Defined Networking), der én sentral kontroller fungerer som en super-GPS som beregner ruten for alle og dytter tabellene ned til ruterne.</p>
+
+  <div class="callout callout-blue">
+    <p>Når du sender en melding på Snapchat, må den gjennom kanskje 15 rutere. Kontrollplanet er det som sørger for at <strong>alle</strong> disse ruterne er enige om veien — før meldingen i det hele tatt forlater telefonen din. Hvis bare én ruter er uenig, kan pakken havne i en løkke, forsvinne, eller ta en omvei via Tokyo.</p>
+  </div>
+
+  <p>Men hva skjer når noe går galt underveis — en ruter krasjer, en lenke faller ut, eller en pakke vandrer i ring? Da trenger nettverket et signalspråk for å si ifra. Det er der <strong>ICMP</strong> (Internet Control Message Protocol) kommer inn: et lite, beskjedent protokoll som lar rutere og verter rope «feil!» eller «er du der?» til hverandre. Det er også motoren bak verktøy som <code>ping</code> og <code>traceroute</code> — verktøyene du bruker for å feilsøke nettverk i den virkelige verden.</p>
+
+  <figure>
+    <svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d4a7a"/>
+        </marker>
+        <marker id="arrowRust" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#b04428"/>
+        </marker>
+        <marker id="arrowInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1612"/>
+        </marker>
+      </defs>
+
+      <!-- Background regions -->
+      <rect x="30" y="20" width="660" height="120" rx="6" fill="#f4f1ea" stroke="#2d4a7a" stroke-width="1.5" stroke-dasharray="6,3"/>
+      <rect x="30" y="190" width="660" height="120" rx="6" fill="#f4f1ea" stroke="#b04428" stroke-width="1.5" stroke-dasharray="6,3"/>
+
+      <!-- Region labels -->
+      <text x="60" y="46" font-family="IBM Plex Sans" font-size="11" fill="#2d4a7a" font-weight="600" letter-spacing="1.5">KONTROLLPLAN</text>
+      <text x="60" y="216" font-family="IBM Plex Sans" font-size="11" fill="#b04428" font-weight="600" letter-spacing="1.5">DATAPLAN</text>
+
+      <!-- Control plane routing agents (inside routers, but shown "above") -->
+      <rect x="100" y="60" width="90" height="55" rx="4" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="1.5"/>
+      <text x="145" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Ruting R1</text>
+      <text x="145" y="100" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">algoritme</text>
+
+      <rect x="265" y="60" width="90" height="55" rx="4" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="1.5"/>
+      <text x="310" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Ruting R2</text>
+      <text x="310" y="100" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">algoritme</text>
+
+      <rect x="430" y="60" width="90" height="55" rx="4" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="1.5"/>
+      <text x="475" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Ruting R3</text>
+      <text x="475" y="100" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">algoritme</text>
+
+      <rect x="595" y="60" width="90" height="55" rx="4" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="1.5"/>
+      <text x="640" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a">Ruting R4</text>
+      <text x="640" y="100" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">algoritme</text>
+
+      <!-- Control plane exchange arrows -->
+      <line x1="190" y1="80" x2="265" y2="80" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+      <line x1="265" y1="92" x2="190" y2="92" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+
+      <line x1="355" y1="80" x2="430" y2="80" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+      <line x1="430" y1="92" x2="355" y2="92" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+
+      <line x1="520" y1="80" x2="595" y2="80" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+      <line x1="595" y1="92" x2="520" y2="92" stroke="#2d4a7a" stroke-width="1.2" marker-end="url(#arrowBlue)"/>
+
+      <!-- Exchange label -->
+      <text x="360" y="50" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#2d4a7a" font-style="italic">utveksler rutinginfo</text>
+
+      <!-- Vertical arrows: control → data -->
+      <line x1="145" y1="115" x2="145" y2="195" stroke="#3d6b3a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowInk)"/>
+      <line x1="310" y1="115" x2="310" y2="195" stroke="#3d6b3a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowInk)"/>
+      <line x1="475" y1="115" x2="475" y2="195" stroke="#3d6b3a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowInk)"/>
+      <line x1="640" y1="115" x2="640" y2="195" stroke="#3d6b3a" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowInk)"/>
+
+      <!-- Middle label -->
+      <text x="360" y="163" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#3d6b3a" font-style="italic">fyller forwarding-tabell</text>
+
+      <!-- Data plane forwarding boxes -->
+      <rect x="100" y="215" width="90" height="50" rx="4" fill="#e8e3d6" stroke="#b04428" stroke-width="1.5"/>
+      <text x="145" y="237" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">R1</text>
+      <text x="145" y="254" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">forwarding</text>
+
+      <rect x="265" y="215" width="90" height="50" rx="4" fill="#e8e3d6" stroke="#b04428" stroke-width="1.5"/>
+      <text x="310" y="237" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">R2</text>
+      <text x="310" y="254" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">forwarding</text>
+
+      <rect x="430" y="215" width="90" height="50" rx="4" fill="#e8e3d6" stroke="#b04428" stroke-width="1.5"/>
+      <text x="475" y="237" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">R3</text>
+      <text x="475" y="254" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">forwarding</text>
+
+      <rect x="595" y="215" width="90" height="50" rx="4" fill="#e8e3d6" stroke="#b04428" stroke-width="1.5"/>
+      <text x="640" y="237" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#b04428">R4</text>
+      <text x="640" y="254" text-anchor="middle" font-family="Newsreader" font-size="11" font-style="italic" fill="#6b6257">forwarding</text>
+
+      <!-- Data plane packet flow -->
+      <line x1="190" y1="240" x2="265" y2="240" stroke="#b04428" stroke-width="1.8" marker-end="url(#arrowRust)"/>
+      <line x1="355" y1="240" x2="430" y2="240" stroke="#b04428" stroke-width="1.8" marker-end="url(#arrowRust)"/>
+      <line x1="520" y1="240" x2="595" y2="240" stroke="#b04428" stroke-width="1.8" marker-end="url(#arrowRust)"/>
+
+      <!-- Packet -->
+      <rect x="42" y="230" width="50" height="20" rx="2" fill="#c68a1f" stroke="#1a1612" stroke-width="1.2"/>
+      <text x="67" y="244" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#1a1612">pakke</text>
+      <line x1="92" y1="240" x2="100" y2="240" stroke="#1a1612" stroke-width="1.5" marker-end="url(#arrowInk)"/>
+
+      <!-- Packet flow label -->
+      <text x="360" y="290" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#b04428" font-style="italic">pakker flyttes hopp for hopp</text>
+
+      <!-- Bottom summary -->
+      <text x="360" y="330" text-anchor="middle" font-family="Newsreader" font-size="13" fill="#1a1612">Kontrollplanet beregner veien — dataplanet kjører den.</text>
+    </svg>
+    <figcaption>Fire rutere koblet sammen. Øverst utveksler kontrollplanet rutinginfo mellom ruterne. Resultatet fylles ned i forwarding-tabellene i dataplanet (nederst), som deretter flytter pakker hopp for hopp fra kilde til mål.</figcaption>
+  </figure>
+
+  <p>Samspillet mellom de to planene er kjernen i alt vi dekker i dette kapittelet. Kontrollplanet kan organiseres på to måter: <em>per-ruter kontroll</em>, der hver ruter uavhengig kjører sin egen rutingalgoritme (slik internett fungerer i dag), eller <em>sentralisert kontroll</em> (SDN), der én kontroller beregner alt og dytter tabellene ut. I tillegg gir ICMP nettverket et signalspråk for feilmeldinger — og gir oss verktøy som <code>traceroute</code> for å se akkurat hvilken vei pakkene tar.</p>
+</div>
+</section>
+
+<!-- ============ SUBPAGE LIST ============ -->
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Deler</div>
+  <h2>Utforsk <em>kapittelet</em></h2>
+  <div class="subpage-list">
+    <a href="innhold.html" class="subpage-card">
+      <span class="sp-icon">5</span>
+      <div class="sp-info">
+        <div class="sp-title">Kontrollplanet</div>
+        <div class="sp-desc">Kontroll vs. dataplan, rutingalgoritmer, per-ruter vs. SDN, og ICMP</div>
+      </div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz">
+<div class="container">
+  <h2>Test deg selv</h2>
+  <p class="section-intro">Sjekk om du har forstått de viktigste konseptene fra dette kapittelet.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 1 · Lett</div>
+    <div class="q-text">Hva gjør kontrollplanet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Kontrollplanet beregner ruter og fyller forwarding-tabeller som dataplanet bruker.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 2 · Middels</div>
+    <div class="q-text">Forklar link-state-prinsippet i ruting.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I link-state kjenner rutere hele topologien og beregner egne korteste veier lokalt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 3 · Vanskelig</div>
+    <div class="q-text">Hva gjør Dijkstras algoritme i ruting?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Dijkstra bygger et korteste-veier-tre fra én kilde gitt kjente linkkostnader.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 4 · Middels</div>
+    <div class="q-text">Forklar distance-vector-prinsippet.</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Distance-vector utveksler kostnadsestimater nabo-til-nabo og oppdaterer iterativt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 5 · Lett</div>
+    <div class="q-text">Hva gjør Bellman-Ford-algoritmen i DV-ruting?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Bellman-Ford oppdaterer beste rute via minimering over naboers annonserte kostnader.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 6 · Vanskelig</div>
+    <div class="q-text">Hva er count-to-infinity-problemet i distance-vector-ruting?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Count-to-infinity oppstår i DV-ruting når en rute feiler: nabonoder tror de kan nå målet via hverandre og øker metrikken gradvis mot uendelig. Feil informasjon sprer seg sakte. Poison reverse og holdown-timere er teknikker som demper problemet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 7 · Middels</div>
+    <div class="q-text">Hva er poison reverse?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Poison reverse annonserer uendelig kost via naboen som ga ruten, for å dempe enkle løkker.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 8 · Vanskelig</div>
+    <div class="q-text">Hva er konvergens i rutingprotokoller, og hvorfor er det viktig?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Rask og stabil konvergens reduserer perioder med tap, løkker og suboptimale ruter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 9 · Lett</div>
+    <div class="q-text">Hva er OSPF?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">OSPF (Open Shortest Path First) er en link-state protokoll brukt innen ett autonomt system (IGP). Alle rutere bygger et kart over topologien gjennom flooding av link-state-annonser (LSA), og kjører Dijkstras algoritme lokalt. Kost er gjerne basert på båndbredde, og OSPF støtter hierarki med areas for skalerbarhet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 10 · Vanskelig</div>
+    <div class="q-text">Hva er RIP, og hva er dens begrensninger?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">RIP er en enkel distance-vector-protokoll med hop count som metrikk.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 11 · Middels</div>
+    <div class="q-text">Hva er BGP, og hvorfor brukes det mellom autonome systemer?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">BGP (Border Gateway Protocol) er Internettets inter-AS-rutingprotokoll. Det annonserer IP-prefikser med AS-path (listen over AS-er trafikken må passere), og rutevalget styres av policy og økonomi like mye som teknisk avstand. BGP binder de autonome systemene i Internett sammen.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 12 · Vanskelig</div>
+    <div class="q-text">Hvordan påvirker policy rutevalg i BGP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">BGP velger ofte ruter etter økonomi og policy, ikke bare teknisk korteste vei.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 13 · Lett</div>
+    <div class="q-text">Hva er forskjellen mellom eBGP og iBGP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">eBGP brukes mellom AS-er, mens iBGP distribuerer eksterne ruter internt i et AS.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 14 · Middels</div>
+    <div class="q-text">Hva er en SDN-kontroller?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I SDN flyttes kontrolllogikk til en logisk sentral kontroller som programmerer nettutstyr.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 15 · Vanskelig</div>
+    <div class="q-text">Hva er match-action-tabeller i SDN?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Match-action-regler bestemmer hvordan pakker behandles basert på headerfelter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 16 · Middels</div>
+    <div class="q-text">Hva er et southbound API i SDN?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Southbound-grensesnitt lar kontrolleren installere og oppdatere regler i svitsjer/rutere.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 17 · Lett</div>
+    <div class="q-text">Hva er forskjellen mellom dataplan og kontrollplan?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Dataplanet videresender pakker, mens kontrollplanet beregner reglene dataplanet følger.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 18 · Vanskelig</div>
+    <div class="q-text">Hva er ICMP, og hva brukes ping til?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Ping tester nåbarhet ved å sende ICMP echo request og måle tiden til echo reply.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 19 · Middels</div>
+    <div class="q-text">Hvordan bruker traceroute TTL for å kartlegge ruten?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Traceroute bruker stigende TTL for å få svar fra hver ruter langs veien.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 20 · Vanskelig</div>
+    <div class="q-text">Hva er flooding av link-state-annonser (LSA)?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Flooding sprer topologiendringer raskt slik at alle rutere kan rekalkulere konsekvent.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 21 · Middels</div>
+    <div class="q-text">Hva er rollen til sekvensnummer i link-state-annonser?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Sekvensnummer og alder hindrer at gamle link-state-meldinger overskriver nye.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 22 · Vanskelig</div>
+    <div class="q-text">Hva er hierarkisk ruting?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Hierarki reduserer kontrollplane-skala ved å dele nettet i administrative områder.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 23 · Lett</div>
+    <div class="q-text">Hva er hot-potato-ruting?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Et AS sender ofte trafikk ut ved nærmeste utgang for å minimere intern transportkostnad.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 24 · Middels</div>
+    <div class="q-text">Hva er rutinginstabilitet, og hva forårsaker det?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Konfliktende policyer og raske endringer kan gi oscillering og midlertidig ustabile ruter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 25 · Vanskelig</div>
+    <div class="q-text">Hvorfor er rask feilrespons viktig i kontrollplanet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Hurtig deteksjon og rekonvergens etter feil reduserer nedetid og pakketap.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Vår 2026</p>
+  </div>
+</footer>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script src="../quiz.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 9 — Multimedia Networking</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+<main data-chapter="Kapittel 9: Multimedia Networking">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Kapittel 9 · Datakommunikasjon</div>
+  <h1>Multimedia <em>Networking</em></h1>
+  <p class="lede">Hvordan lyd og video reiser over et nett som egentlig bare lover «best effort» — og hva som skjer når pakkene ikke kommer frem i tide.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Deler</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+  </ol>
+</div>
+</nav>
+
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Det store bildet</div>
+  <h2>En live-konsert gjennom <em>postsystemet</em></h2>
+  <p class="section-intro">Internett ble designet for data som tåler forsinkelse. Multimedia krever noe helt annet — og hele kapittelet handler om hvordan vi fikser det gapet.</p>
+
+  <p class="dropcap">Tenk deg at du skal holde en live-konsert, men musikerne sitter spredt rundt i Norge — og den eneste måten å kommunisere på er postsystemet. Hvert noteark du sender kommer frem, men noen brev bruker én dag, andre bruker fem. For vanlig korrespondanse er det uproblematisk. Men for musikerne er det katastrofe: hvis trommenoten ankommer tre takter for sent, høres hele stykket forferdelig ut. <em>Det</em> er problemet med multimedia over Internett. Nettet garanterer bare «best effort» — pakkene kommer nok frem til slutt, men ingen lover <em>når</em>. For e-post og nettsider spiller det ingen rolle. For video og tale er timing alt.</p>
+
+  <p>Løsningen er overraskende elegant: vi kan ikke fikse nettverket (det vil alltid ha variabel forsinkelse), men vi kan bygge smarte mekanismer i endepunktene. Den viktigste idéen er <strong>playout-bufferen</strong> — en mellomlager hos mottakeren som samler opp pakker og spiller dem av med jevn rate, selv om de ankom med ujevne mellomrom. Det er som om konsertdirigenten venter med å starte stykket til tilstrekkelig mange noteark har kommet frem, slik at musikerne alltid har neste note klar.</p>
+
+  <figure>
+    <svg viewBox="0 0 760 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L6,4 L0,8 z" fill="#1a1612"/></marker>
+      </defs>
+      <!-- Source -->
+      <rect x="10" y="60" width="100" height="60" fill="#f4f1ea" stroke="#1a1612" stroke-width="2" rx="4"/>
+      <text x="60" y="87" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#1a1612">Kilde</text>
+      <text x="60" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">(kamera/mikrofon)</text>
+      <!-- Arrow to encoder -->
+      <line x1="110" y1="90" x2="155" y2="90" stroke="#1a1612" stroke-width="2" marker-end="url(#arw)"/>
+      <!-- Encoder -->
+      <rect x="162" y="60" width="90" height="60" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="2" rx="4"/>
+      <text x="207" y="87" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#2d4a7a">Encoder</text>
+      <text x="207" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">MPEG / PCM</text>
+      <!-- Arrow to network -->
+      <line x1="252" y1="90" x2="297" y2="90" stroke="#1a1612" stroke-width="2" marker-end="url(#arw)"/>
+      <!-- Network cloud -->
+      <ellipse cx="380" cy="90" rx="75" ry="42" fill="#f4f1ea" stroke="#b04428" stroke-width="2" stroke-dasharray="6 3"/>
+      <text x="380" y="85" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#b04428">Internett</text>
+      <text x="380" y="102" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#b04428">variabel delay</text>
+      <!-- Jitter visualization: small packets with varying gaps -->
+      <rect x="315" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <rect x="340" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <rect x="350" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <rect x="395" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <rect x="425" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <text x="380" y="38" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#b04428">jitter</text>
+      <!-- Arrow to buffer -->
+      <line x1="455" y1="90" x2="500" y2="90" stroke="#1a1612" stroke-width="2" marker-end="url(#arw)"/>
+      <!-- Playout buffer -->
+      <rect x="507" y="55" width="110" height="70" fill="#e8e3d6" stroke="#3d6b3a" stroke-width="2" rx="4"/>
+      <text x="562" y="85" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#3d6b3a">Playout-</text>
+      <text x="562" y="100" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#3d6b3a">buffer</text>
+      <!-- Even packets out of buffer -->
+      <rect x="524" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <rect x="540" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <rect x="556" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <rect x="572" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <rect x="588" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <text x="562" y="155" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#3d6b3a">jevn rate ut</text>
+      <!-- Arrow to display -->
+      <line x1="617" y1="90" x2="660" y2="90" stroke="#1a1612" stroke-width="2" marker-end="url(#arw)"/>
+      <!-- Display -->
+      <rect x="667" y="60" width="80" height="60" fill="#f4f1ea" stroke="#1a1612" stroke-width="2" rx="4"/>
+      <text x="707" y="87" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#1a1612">Skjerm</text>
+      <text x="707" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">/ høyttaler</text>
+      <!-- Bottom label -->
+      <text x="380" y="188" text-anchor="middle" font-family="Newsreader" font-size="13" font-style="italic" fill="#6b6257">Bufferen absorberer jitter: ujevne pakker inn → jevn avspilling ut</text>
+    </svg>
+    <figcaption>Multimedia-pipeline: kilden koder lyd/video, nettverket tilfører variabel forsinkelse (jitter), og playout-bufferen hos mottakeren jevner ut variasjonen slik at avspillingen blir jevn.</figcaption>
+  </figure>
+
+  <div class="callout callout-blue">
+    <span class="label">Hvorfor Netflix plutselig blir pixlete</span>
+    <p>Når du ser Netflix og bildet plutselig blir pikselete, er det fordi DASH (Dynamic Adaptive Streaming over HTTP) har byttet til lavere kvalitet fordi nettverket ble tregere. Klienten din ber om videosegmenter i den oppløsningen den tror nettverket klarer akkurat nå. Blir det bedre igjen? Da bytter den tilbake til HD. Alt dette skjer automatisk, uten at du trykker på noe — og det er et direkte resultat av teknikkene i dette kapittelet.</p>
+  </div>
+
+  <p>Kapittelet dekker hele spekteret: fra hvordan analog lyd og video blir til en bitstrøm (sampling, komprimering, CBR vs. VBR), via streaming-arkitekturer (HTTP/TCP mot UDP, DASH), til de spesielle utfordringene med sanntidssamtaler (VoIP). Der lærer vi at forsinkelse over 400 ms ødelegger en telefonsamtale, at <em>jitter</em> er farligere enn gjennomsnittlig forsinkelse, og at smarte teknikker som FEC (Forward Error Correction) og interleaving lar oss gjenopprette tapte pakker uten å vente på retransmisjon. Til slutt møter vi RTP — protokollen som gir multimedia-pakker det UDP mangler: tidsstempler, sekvensnummer og type-identifikasjon.</p>
+</div>
+</section>
+
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Deler</div>
+  <h2>Utforsk <em>kapittelet</em></h2>
+  <div class="subpage-list">
+    <a href="innhold.html" class="subpage-card">
+      <span class="sp-icon">9</span>
+      <div class="sp-info">
+        <div class="sp-title">Multimedia Networking</div>
+        <div class="sp-desc">Lyd og video som bits, streaming, VoIP, jitter, playout-buffer, FEC og RTP</div>
+      </div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<section id="quiz">
+<div class="container">
+  <h2>Test deg selv</h2>
+  <p class="section-intro">Sjekk om du har forstått de viktigste konseptene fra dette kapittelet.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 1 · Lett</div>
+    <div class="q-text">Hva er forskjellen mellom streaming og full nedlasting?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Streaming starter avspilling før hele filen er mottatt ved å bruke fortløpende buffring.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 2 · Middels</div>
+    <div class="q-text">Hva er playout-bufferen, og hva er dens rolle?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Playout-buffer glatter ut ujevn pakkeankomst slik at avspilling blir jevnere.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 3 · Vanskelig</div>
+    <div class="q-text">Hva er avveiingen ved å øke playout-bufferstørrelsen?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Større buffer tåler mer jitter, men øker opplevd ende-til-ende-forsinkelse.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 4 · Middels</div>
+    <div class="q-text">Hva er jitter i nettverkskontekst?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Jitter er variasjon i pakkeforsinkelse, ikke nødvendigvis høy gjennomsnittsforsinkelse.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 5 · Lett</div>
+    <div class="q-text">Hva er DASH, og hvordan velger klienten bitrate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">DASH (Dynamic Adaptive Streaming over HTTP) deler video i segmenter tilgjengelig i flere kvalitetsnivåer. Klienten velger segmentkvalitet dynamisk basert på estimert nettkapasitet (f.eks. nedlastet bitrate) og bufferfylling. Ved god tilkobling velges høy kvalitet; ved treg tilkobling reduseres kvaliteten for å unngå stopp.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 6 · Vanskelig</div>
+    <div class="q-text">Hva er avveiingen ved valg av segmentlengde i DASH?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Kortere segmenter gir raskere tilpasning, men høyere protokoll- og request-overhead.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 7 · Middels</div>
+    <div class="q-text">Hva er en CDN, og hva er fordelen for multimedia?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">CDN reduserer forsinkelse og backbone-belastning ved å servere media fra nære edge-noder.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 8 · Vanskelig</div>
+    <div class="q-text">Hva er RTP-sekvensnummeret, og hva brukes det til?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">RTP-sekvensnumre brukes til å oppdage pakketap og håndtere omrekkefølge i mottakeren. Mottakeren kan se hull i sekvensnumre og vite at en pakke er tapt, eller re-sortere pakker som ankom i feil rekkefølge. Sekvensnummer øker med én for hver RTP-pakke.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 9 · Lett</div>
+    <div class="q-text">Hva er RTP-tidsstempelet, og hva brukes det til?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">RTP-tidsstempel hjelper mottakeren å plassere mediedata riktig i tidslinjen.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 10 · Vanskelig</div>
+    <div class="q-text">Hva er RTCP, og hva rapporterer det?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">RTCP (RTP Control Protocol) er en tilbakemeldingsprotokoll som går parallelt med RTP. Mottakeren sender RTCP Receiver Reports med mål som pakketap, jitter og rundtursforsinkelse. Senderen bruker disse til å tilpasse bitrate, og rapporten hjelper diagnostisere nettverkskvalitet. RTCP er begrenset til en brøkdel av total båndbredde for å ikke forstyrre mediestrømmen.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 11 · Middels</div>
+    <div class="q-text">Hva er forsinkelsesgrensen for naturlig talesamtale?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Rundt under 150 ms oppleves samtale som naturlig; større forsinkelse gjør dialog vanskeligere.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 12 · Vanskelig</div>
+    <div class="q-text">Hva skjer med talesamtalen når forsinkelsen overstiger 400 ms?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Ved svært høy forsinkelse begynner deltakere å snakke i munnen på hverandre og opplever dårlig flyt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 13 · Lett</div>
+    <div class="q-text">Hvorfor brukes UDP fremfor TCP for sanntidsmedia?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">UDP unngår retransmisjonslatens og lar applikasjonen styre taps- og tidsstrategi direkte.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 14 · Middels</div>
+    <div class="q-text">Hva er ulempen med TCP for live mediastrømming?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">TCP-retransmisjoner og head-of-line blocking kan øke latenstid uakseptabelt for liveinnhold.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 15 · Vanskelig</div>
+    <div class="q-text">Hva er FEC (Forward Error Correction) i mediestrømmer?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">FEC legger til redundante pakker (f.eks. XOR av flere originalpakker) slik at mottakeren kan rekonstruere tapte pakker uten å be om retransmisjon. Dette er spesielt nyttig for sanntidsmedia der retransmisjoner er for trege. Ulempen er økt båndbreddebruk (overhead proporsjonal med redundansnivå).</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 16 · Middels</div>
+    <div class="q-text">Hva er interleaving i mediestrømmer?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Interleaving omstokker rekkefølgen på mediepakker slik at bursttap — der mange pakker tapes på rad — spres over tid ved avspilling. I stedet for å miste f.eks. 50 ms sammenhengende lyd, mistes 5 ms lyd spredt over 500 ms, noe som er langt mindre hørbart. Ulempen er økt forsinkelse fordi klienten må vente på pakker som er spredt ut.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 17 · Lett</div>
+    <div class="q-text">Hvilke faktorer påvirker QoE (Quality of Experience) i videostrømming?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Oppstartstid, rebuffering, bildekvalitet og kvalitetsbytter påvirker brukeropplevelse mest.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 18 · Vanskelig</div>
+    <div class="q-text">Hva bør en DASH-klient gjøre når nettkapasiteten synker?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Ved redusert kapasitet bør klienten senke bitrate tidlig for å unngå avspillingsstopp.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 19 · Middels</div>
+    <div class="q-text">Hva er avveiingen ved lavlatens live-streaming?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Lavlatensoppsett bruker mindre buffere og kortere segmenter, men tåler mindre nettverksvariasjon.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 20 · Vanskelig</div>
+    <div class="q-text">Hva er I-, P- og B-rammer i videokoding?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">I-rammer (Intra) er nøkkelbilder kodet uten referanse til andre — selvstendig dekodbare. P-rammer (Predicted) refererer til forrige I/P-ramme og lagrer kun differansen. B-rammer (Bidirectional) refererer til både forrige og neste ramme for enda bedre komprimering. P/B-rammer gir høy komprimeringsrate, men gjør seek og klippredigering vanskeligere.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 21 · Middels</div>
+    <div class="q-text">Hva er konsekvensen av kortere keyframe-intervall?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Kortere keyframe-intervall forbedrer seek og robusthet, men krever mer bitrate.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 22 · Vanskelig</div>
+    <div class="q-text">Hva er lip-sync, og hva sikrer korrekt synkronisering?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Lyd og bilde må synkroniseres med tidsstempler og klokkehåndtering for naturlig avspilling.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 23 · Lett</div>
+    <div class="q-text">Hva er multicast, og hva er fordelen for distribusjon?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Multicast kan skalere én-til-mange effektivt der infrastrukturen støtter det.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 24 · Middels</div>
+    <div class="q-text">Hvorfor bruker OTT-tjenester unicast fremfor multicast?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Unicast fungerer over dagens internett uten global multicast-støtte i mellomnett.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 25 · Vanskelig</div>
+    <div class="q-text">Hva er pacing i mediestrømming?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Jevn utsending og købevisst styring reduserer burst, tap og varians i mottak.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Vår 2026</p>
+  </div>
+</footer>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script src="../quiz.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

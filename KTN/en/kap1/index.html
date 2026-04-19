@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 1 — Computer Networks and the Internet</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../../en/" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; All chapters</a>
+  </div>
+</nav>
+<main data-chapter="Chapter 1: Computer Networks and the Internet">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Chapter 1 · Data Communications</div>
+  <h1>Computer Networks and the <em>Internet</em></h1>
+  <p class="lede">What exactly is the Internet? How does data travel from A to B, what does it cost in time — and why is everything organized in layers?</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Overview</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Parts</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test yourself</a></li>
+  </ol>
+</div>
+</nav>
+
+<!-- ============ BIG PICTURE ============ -->
+<section id="overblikk">
+<div class="container">
+  <h2>The big picture</h2>
+  <p class="section-intro">Before you dive into the details — here is the map of the terrain.</p>
+
+  <p>When you open Netflix, your laptop sends small chunks of data — <strong>packets</strong> — that travel through perhaps ten to fifteen routers before reaching a Netflix server somewhere else in the world. The server sends video packets back, and they find their way through an entirely different set of routers. All of this happens in a few tens of milliseconds, governed by a set of rules called <strong>protocols</strong>. Chapter 1 is about understanding this machinery at a high level: what is the Internet made of, how does data move, and why is everything organized the way it is?</p>
+
+  <div class="callout callout-green">
+    <span class="label">The analogy you need</span>
+    <p>Think of the Internet as a <strong>postal system</strong>. Your house and mine are <em>end systems</em> (hosts). The post offices are <em>routers</em> that sort and forward. The letters are <em>packets</em> — data divided into manageable chunks with an address label (header) at the front. And the shared rules for how to address, stamp, and deliver mail are <em>protocols</em>. You drop the letter in the mailbox (the socket) and trust that the system delivers — without knowing which route it takes.</p>
+  </div>
+
+  <p>A crucial insight is that the Internet uses <strong>packet switching</strong>, not circuit switching. This means that a dedicated connection is never set up between you and the server — your packets share the links with everyone else, and capacity is allocated dynamically. This is why the Internet can serve billions of users without reserving a line for every single conversation. The price is that delays can vary and packets can be lost — but the gain in efficiency is enormous.</p>
+
+  <p>To manage all this complexity, network communication is organized into <strong>five layers</strong>, where each layer has one job and does not concern itself with the details of the layers below. This layering is the very foundation upon which the rest of the course is built:</p>
+
+  <figure>
+    <svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" style="max-width:600px;margin:0 auto;display:block;">
+      <!-- Layer 5: Application -->
+      <rect x="140" y="16" width="400" height="48" rx="6" fill="#f4f1ea" stroke="#b04428" stroke-width="2"/>
+      <text x="200" y="45" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#b04428">5</text>
+      <text x="226" y="45" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Application layer</text>
+      <text x="430" y="45" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">HTTP, SMTP, DNS</text>
+
+      <!-- Arrow -->
+      <line x1="340" y1="64" x2="340" y2="78" stroke="#c9c0ae" stroke-width="1.5" marker-end="url(#arrowDown)"/>
+
+      <!-- Layer 4: Transport -->
+      <rect x="140" y="78" width="400" height="48" rx="6" fill="#f4f1ea" stroke="#b04428" stroke-width="2"/>
+      <text x="200" y="107" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#b04428">4</text>
+      <text x="226" y="107" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Transport layer</text>
+      <text x="430" y="107" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">TCP, UDP</text>
+
+      <!-- Arrow -->
+      <line x1="340" y1="126" x2="340" y2="140" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Layer 3: Network -->
+      <rect x="140" y="140" width="400" height="48" rx="6" fill="#d4dce8" stroke="#2d4a7a" stroke-width="2"/>
+      <text x="200" y="169" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#2d4a7a">3</text>
+      <text x="226" y="169" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Network layer</text>
+      <text x="430" y="169" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">IP, ICMP</text>
+
+      <!-- Arrow -->
+      <line x1="340" y1="188" x2="340" y2="202" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Layer 2: Link -->
+      <rect x="140" y="202" width="400" height="48" rx="6" fill="#d4e6d4" stroke="#3d6b3a" stroke-width="2"/>
+      <text x="200" y="231" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#3d6b3a">2</text>
+      <text x="226" y="231" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Link layer</text>
+      <text x="430" y="231" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">Ethernet, WiFi</text>
+
+      <!-- Arrow -->
+      <line x1="340" y1="250" x2="340" y2="264" stroke="#c9c0ae" stroke-width="1.5"/>
+
+      <!-- Layer 1: Physical -->
+      <rect x="140" y="264" width="400" height="48" rx="6" fill="#e8e3d6" stroke="#1a1612" stroke-width="2"/>
+      <text x="200" y="293" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="600" fill="#1a1612">1</text>
+      <text x="226" y="293" font-family="'IBM Plex Sans', sans-serif" font-size="14" fill="#1a1612">Physical layer</text>
+      <text x="430" y="293" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#6b6257">Bits over cable/radio</text>
+
+      <!-- Side labels -->
+      <text x="126" y="170" text-anchor="end" font-family="'IBM Plex Sans', sans-serif" font-size="11" fill="#6b6257" transform="rotate(-90 126 170)">Protocol stack</text>
+
+      <!-- Right-side bracket with annotation -->
+      <line x1="554" y1="24" x2="568" y2="24" stroke="#c9c0ae" stroke-width="1.2"/>
+      <line x1="568" y1="24" x2="568" y2="120" stroke="#c9c0ae" stroke-width="1.2"/>
+      <line x1="554" y1="120" x2="568" y2="120" stroke="#c9c0ae" stroke-width="1.2"/>
+      <text x="578" y="68" font-family="'IBM Plex Sans', sans-serif" font-size="10" fill="#6b6257">Only on</text>
+      <text x="578" y="80" font-family="'IBM Plex Sans', sans-serif" font-size="10" fill="#6b6257">end systems</text>
+
+      <line x1="554" y1="148" x2="568" y2="148" stroke="#c9c0ae" stroke-width="1.2"/>
+      <line x1="568" y1="148" x2="568" y2="304" stroke="#c9c0ae" stroke-width="1.2"/>
+      <line x1="554" y1="304" x2="568" y2="304" stroke="#c9c0ae" stroke-width="1.2"/>
+      <text x="578" y="218" font-family="'IBM Plex Sans', sans-serif" font-size="10" fill="#6b6257">Also in routers</text>
+      <text x="578" y="230" font-family="'IBM Plex Sans', sans-serif" font-size="10" fill="#6b6257">and switches</text>
+
+      <!-- Arrow marker definition -->
+      <defs>
+        <marker id="arrowDown" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+          <path d="M1,1 L4,6 L7,1" fill="none" stroke="#c9c0ae" stroke-width="1.2"/>
+        </marker>
+      </defs>
+    </svg>
+    <figcaption>The Internet's five-layer protocol stack. Each layer has one task and offers services to the layer above. The application and transport layers exist only on end systems, while the three lower layers are also present in routers and switches inside the network.</figcaption>
+  </figure>
+
+  <div class="callout callout-blue">
+    <span class="label">Why does this matter?</span>
+    <p>Everything you learn in the rest of the course — HTTP, TCP, IP, Ethernet — is <em>one layer in this stack</em>. Once you understand the layering, you also understand why the course is structured the way it is: we start at the top (applications you know) and work our way down to the bits on the wire. Chapter 1 gives you the entire map; the remaining chapters zoom in on each layer.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ SUBPAGE LIST ============ -->
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Parts</div>
+  <h2>Explore the <em>chapter</em></h2>
+  <div class="subpage-list">
+    <a href="innhold.html" class="subpage-card">
+      <span class="sp-icon">1</span>
+      <div class="sp-info">
+        <div class="sp-title">Computer Networks and the Internet</div>
+        <div class="sp-desc">What is the Internet, the network edge and core, delay and loss, protocol layers, security, and history</div>
+      </div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz">
+<div class="container">
+  <h2>Test yourself</h2>
+  <p class="section-intro">Check whether you have understood the most important concepts from this chapter.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 1 · Easy</div>
+    <div class="q-text">Which statement best describes the difference between packet switching and circuit switching?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Packet switching shares capacity dynamically among users, while circuit switching reserves capacity per connection.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 2 · Medium</div>
+    <div class="q-text">In practice, which statement about what a network protocol actually defines is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A protocol defines message format, ordering, and the actions performed on send and receive.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 3 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the role of end systems in the Internet is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">End systems run applications and act as data sources/destinations, while routers only forward packets.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 4 · Medium</div>
+    <div class="q-text">In practice, which statement about the store-and-forward principle is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A router must receive the full packet before it can forward it on the next link.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 5 · Easy</div>
+    <div class="q-text">Which statement best describes how transmission delay is computed?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Transmission delay is L/R, i.e. packet size in bits divided by link rate.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 6 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of how propagation delay is computed is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Propagation delay is distance divided by signal speed in the medium.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 7 · Medium</div>
+    <div class="q-text">In practice, which statement about why queueing delay is hard to predict is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Queueing delay varies with instantaneous traffic load and the number of packets already waiting.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 8 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of what traffic intensity La/R tells you is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">La/R measures link load; when it approaches 1, queues grow sharply.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 9 · Easy</div>
+    <div class="q-text">Which statement best describes what a bottleneck link is?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The bottleneck link has the lowest capacity on the path and limits end-to-end throughput.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 10 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of statistical multiplexing is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Statistical multiplexing exploits users being active at different times so capacity can be shared efficiently.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 11 · Medium</div>
+    <div class="q-text">In practice, which statement about why packet drops happen in routers is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Packets are dropped when buffers are full and arrivals exceed the outgoing service rate.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 12 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of how traceroute reveals path hops is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Traceroute increases TTL step by step so each intermediate router returns ICMP time exceeded.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 13 · Easy</div>
+    <div class="q-text">Which statement best describes what ping actually measures?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Ping measures round-trip time (RTT) between ICMP echo request and echo reply.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 14 · Medium</div>
+    <div class="q-text">In practice, which statement about why layering is used in networking is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Layering isolates complexity, makes design modular, and allows layers to evolve independently.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 15 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of encapsulation in the protocol stack is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Each layer adds its own header around data from the layer above.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 16 · Medium</div>
+    <div class="q-text">In practice, which statement about what an access network is is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The access network connects an end system to the ISP&#x27;s first router.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 17 · Easy</div>
+    <div class="q-text">Which statement best describes why DSL is often asymmetric?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">DSL typically allocates more downstream than upstream capacity because user traffic is download-heavy.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 18 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of what it means that cable access is a shared medium is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Multiple homes share the same channel, so user rate varies with neighbors&#x27; activity.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 19 · Medium</div>
+    <div class="q-text">In practice, which statement about why fiber is used in the Internet core is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Fiber provides high capacity, low attenuation, and strong immunity to electromagnetic noise.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 20 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of how the ISP hierarchy is organized is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Access ISPs connect to regional/tier-1 networks and exchange traffic via peering and transit.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 21 · Medium</div>
+    <div class="q-text">In practice, which statement about the role of IXPs is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">IXPs let networks exchange traffic directly, reducing cost and often delay.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 22 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of what a botnet does in a DDoS attack is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A botnet coordinates many compromised machines to flood a target with traffic.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 23 · Easy</div>
+    <div class="q-text">Which statement best describes what IP spoofing means?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">IP spoofing is sending packets with a forged source address to hide or mislead sender identity.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 24 · Medium</div>
+    <div class="q-text">In practice, which statement about why core network devices are kept simple is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Simple core data-plane operations improve scalability and forwarding speed.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 25 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of what the socket interface gives applications is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The socket interface lets applications send/receive network data without implementing routing themselves.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Spring 2026</p>
+  </div>
+</footer>
+<script src="../../chat-widget.js"></script>
+<script src="../../lang-switch.js"></script>
+<script src="../../quiz.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

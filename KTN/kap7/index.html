@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 7 — Trådløse og mobile nettverk</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+<main data-chapter="Kapittel 7: Trådløse og mobile nettverk">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Kapittel 7 · Datakommunikasjon</div>
+  <h1>Trådløse og <em>mobile</em> nettverk</h1>
+  <p class="lede">For de fleste mennesker i verden i dag <em>er</em> Internett trådløst. Dette kapittelet handler om hvorfor det er så mye vanskeligere å sende bits gjennom luft enn gjennom en kabel — og hva som skjer når mottakeren i tillegg er i bevegelse.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Deler</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+  </ol>
+</div>
+</nav>
+
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Helhetsbilde</div>
+  <h2>Som en samtale på et <em>bråkete</em> nachspiel</h2>
+  <p class="section-intro">Hele kapittelet koker ned til to utfordringer: å bli hørt, og å holde kontakten mens du går.</p>
+
+  <p>Tenk deg forskjellen på å snakke med noen gjennom et rør kontra å rope til dem på et overfylt nachspiel. Gjennom røret — en kabel — er kommunikasjonen privat, klar, og uforstyrret. Du vet at mottakeren hører deg, og ingen andre blander seg inn. Men det trådløse er nachspielet: stemmen din blir svakere med avstanden, andre roper i bakgrunnen på samme frekvens, lyden reflekteres av veggene og kommer fram som ekko, og hvis du går inn i et annet rom hører personen deg plutselig ikke lenger. Alt dette er fysikken bak trådløs kommunikasjon — signaltap, interferens og flerveispropagering.</p>
+
+  <p>Men kapittelet stopper ikke der. Det finnes en <em>andre</em> utfordring som er helt uavhengig av radiofysikken: <strong>mobilitet</strong>. Hva skjer når du ikke bare står på nachspielet, men vandrer fra rom til rom — og forventer at samtalen fortsetter uavbrutt? Nettverket må sende stemmene dine til riktig rom hele tiden, uten at du merker noe. Det er nettopp det mobilnettene gjør: de bygger tunneler som kan flyttes i bakgrunnen, slik at IP-adressen din forblir den samme uansett hvilken basestasjon du snakker med akkurat nå.</p>
+
+  <div class="callout callout-blue">
+    <span class="label">To utfordringer — én om fysikk, én om nettverk</span>
+    <p><strong>Utfordring 1 — Trådløs kommunikasjon:</strong> Hvordan får vi bits over en radiolink der signalet dempes, interfereres og reflekteres? Løsningene er CSMA/CA (unngå kollisjoner i stedet for å oppdage dem), rate-tilpasning (senk hastigheten når signalet svekkes), og RTS/CTS (reserver kanalen når skjulte terminaler kan ødelegge).</p>
+    <p><strong>Utfordring 2 — Mobilitet:</strong> Hva skjer når enheten som snakker flytter seg mellom basestasjoner, nettverk, eller land? Løsningen er tunneling (GTP) — pakker pakkes inn i pakker, slik at endepunktet kan flyttes uten at IP-adressen endres og TCP-forbindelsen knekker.</p>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 740 370" xmlns="http://www.w3.org/2000/svg">
+      <!-- Wired backbone -->
+      <rect x="220" y="280" width="300" height="50" rx="8" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="2"/>
+      <text x="370" y="310" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#1a1612" font-weight="600">Kablet Internett-backbone</text>
+
+      <!-- WiFi AP -->
+      <rect x="140" y="170" width="60" height="46" rx="6" fill="#f4f1ea" stroke="#2d4a7a" stroke-width="2"/>
+      <text x="170" y="190" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#2d4a7a" font-weight="600">WiFi</text>
+      <text x="170" y="204" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#2d4a7a">AP</text>
+      <!-- WiFi antenna arcs -->
+      <path d="M 155 168 Q 170 148 185 168" stroke="#2d4a7a" stroke-width="1.5" fill="none"/>
+      <path d="M 148 162 Q 170 136 192 162" stroke="#2d4a7a" stroke-width="1.2" fill="none" opacity="0.5"/>
+
+      <!-- Cell tower -->
+      <rect x="500" y="140" width="40" height="76" rx="4" fill="#f4f1ea" stroke="#b04428" stroke-width="2"/>
+      <text x="520" y="175" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#b04428" font-weight="600">4G/5G</text>
+      <text x="520" y="188" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#b04428">eNode-B</text>
+      <!-- Tower top -->
+      <line x1="520" y1="140" x2="520" y2="110" stroke="#b04428" stroke-width="2.5"/>
+      <line x1="510" y1="115" x2="530" y2="115" stroke="#b04428" stroke-width="2"/>
+      <line x1="505" y1="122" x2="535" y2="122" stroke="#b04428" stroke-width="1.5"/>
+      <!-- Tower radio arcs -->
+      <path d="M 540 108 Q 558 125 540 142" stroke="#b04428" stroke-width="1.5" fill="none"/>
+      <path d="M 548 100 Q 572 125 548 150" stroke="#b04428" stroke-width="1.2" fill="none" opacity="0.5"/>
+
+      <!-- Phone 1 (WiFi) -->
+      <rect x="50" y="50" width="30" height="50" rx="4" fill="#f4f1ea" stroke="#1a1612" stroke-width="2"/>
+      <line x1="60" y1="60" x2="74" y2="60" stroke="#c9c0ae" stroke-width="1"/>
+      <line x1="60" y1="66" x2="70" y2="66" stroke="#c9c0ae" stroke-width="1"/>
+      <circle cx="65" cy="90" r="3" fill="none" stroke="#1a1612" stroke-width="1.2"/>
+      <text x="65" y="120" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#1a1612">Laptop</text>
+
+      <!-- Phone 2 (Cellular) -->
+      <rect x="610" y="30" width="26" height="44" rx="4" fill="#f4f1ea" stroke="#1a1612" stroke-width="2"/>
+      <circle cx="623" cy="64" r="2.5" fill="none" stroke="#1a1612" stroke-width="1"/>
+      <text x="623" y="92" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#1a1612">Mobil</text>
+
+      <!-- Wireless link: Phone 1 → AP -->
+      <path d="M 80 70 C 110 70 130 140 150 175" stroke="#2d4a7a" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+      <text x="88" y="138" font-family="IBM Plex Mono" font-size="9" fill="#2d4a7a" transform="rotate(-60 88 138)">trådløs link</text>
+
+      <!-- Wireless link: Phone 2 → Tower -->
+      <path d="M 618 74 C 600 110 550 125 538 135" stroke="#b04428" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+      <text x="590" y="118" font-family="IBM Plex Mono" font-size="9" fill="#b04428" transform="rotate(30 590 118)">trådløs link</text>
+
+      <!-- Wired: AP → backbone -->
+      <line x1="170" y1="216" x2="270" y2="280" stroke="#1a1612" stroke-width="2.5"/>
+      <text x="195" y="258" font-family="IBM Plex Mono" font-size="9" fill="#3d6b3a" transform="rotate(56 195 258)">kabel</text>
+
+      <!-- Wired: Tower → backbone -->
+      <line x1="520" y1="216" x2="470" y2="280" stroke="#1a1612" stroke-width="2.5"/>
+      <text x="510" y="258" font-family="IBM Plex Mono" font-size="9" fill="#3d6b3a" transform="rotate(-56 510 258)">kabel</text>
+
+      <!-- Labels for the two zones -->
+      <rect x="10" y="10" width="195" height="24" rx="4" fill="#2d4a7a" opacity="0.1"/>
+      <text x="107" y="27" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#2d4a7a" font-weight="600">Trådløst hopp (WiFi)</text>
+
+      <rect x="560" y="10" width="170" height="24" rx="4" fill="#b04428" opacity="0.1"/>
+      <text x="645" y="27" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#b04428" font-weight="600">Trådløst hopp (4G)</text>
+
+      <rect x="235" y="340" width="270" height="24" rx="4" fill="#3d6b3a" opacity="0.1"/>
+      <text x="370" y="357" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#3d6b3a" font-weight="600">Kablet backbone (Ethernet, fiber)</text>
+    </svg>
+    <figcaption>Det trådløse «siste hoppet» er det vanskelige — enten det er WiFi til et aksesspunkt eller 4G/5G til en mobilmast. Bak basestasjonen går alt over vanlig kablet infrastruktur.</figcaption>
+  </figure>
+
+  <p>Når du ser en YouTube-video på bussen og den fortsetter å spille selv om bussen kjører forbi tre forskjellige mobilmaster — det er mobilitet i aksjon. Telefonen din bytter basestasjon, GTP-tunnelen flyttes, men P-GW-en (utgangsporten til Internett) forblir den samme. TCP-forbindelsen merker ingenting fordi IP-adressen aldri endres. Det er et elegant stykke ingeniørarbeid som vi tar helt for gitt, men som krever en hel arkitektur av tunneler, databaser og koordinering bak kulissene.</p>
+
+  <p>WiFi løser det trådløse problemet med <strong>CSMA/CA</strong> — en kollisjonsunngåelsesstrategi der noder lytter før de sender, og bekrefter mottak med ACK. Mobilnett (4G/5G) tar en helt annen tilnærming: basestasjonen <em>tildeler</em> tidsluker sentralt i stedet for å la nodene konkurrere, og bygger et komplett kjernenett med autentisering, mobilitetshåndtering og tunneling oppå. Begge løser det samme grunnproblemet — å sende bits pålitelig gjennom luft — men med helt forskjellig filosofi.</p>
+</div>
+</section>
+
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Deler</div>
+  <h2>Utforsk <em>kapittelet</em></h2>
+  <div class="subpage-list">
+    <a href="innhold.html" class="subpage-card">
+      <span class="sp-icon">7</span>
+      <div class="sp-info">
+        <div class="sp-title">Trådløse og mobile nettverk</div>
+        <div class="sp-desc">WiFi, CSMA/CA, 802.11-rammer, mobilnett (4G/5G), trådløse linker og mobilitet</div>
+      </div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<section id="quiz">
+<div class="container">
+  <h2>Test deg selv</h2>
+  <p class="section-intro">Sjekk om du har forstått de viktigste konseptene fra dette kapittelet.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 1 · Lett</div>
+    <div class="q-text">Hva er forskjellen mellom trådløshet og mobilitet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Trådløshet beskriver overføringsmedium, mens mobilitet beskriver bevegelse mellom tilgangspunkter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 2 · Middels</div>
+    <div class="q-text">Hva er fading og støy i radiolinker, og hva er konsekvensen?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Interferens, fading og lav SNR øker bitfeilrate og krever robuste MAC-/PHY-mekanismer.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 3 · Vanskelig</div>
+    <div class="q-text">Hva er det skjulte terminal-problemet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">To sendere A og C kan være utenfor hverandres rekkevidde (og ikke høre hverandre), men likevel kollidere hos felles mottaker B. Fordi CSMA baserer seg på at man "hører" kanalen fri, vil A og C feilaktig tro det er trygt å sende. RTS/CTS løser dette: B sender CTS, som A og C begge hører, og de vet da at de må vente.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 4 · Middels</div>
+    <div class="q-text">Hva er det eksponerte terminal-problemet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">En node kan unødvendig tie fordi den hører en sender som ikke faktisk forstyrrer dens egen mottaker.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 5 · Lett</div>
+    <div class="q-text">Hva er RTS/CTS, og hvordan løser det det skjulte terminal-problemet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">RTS/CTS (Request to Send / Clear to Send) reserverer kanalen før datasending. Senderen sender RTS til AP, som svarer med CTS. Alle noder som hører CTS vet at kanalen er opptatt og venter (Network Allocation Vector, NAV). Dermed kan skjulte terminaler unngå kollisjoner selv om de ikke hørte den opprinnelige RTS.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 6 · Vanskelig</div>
+    <div class="q-text">Hva innebærer assosiering i 802.11 WiFi?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">En klient må assosiere med et access point før normal datatrafikk kan sendes.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 7 · Middels</div>
+    <div class="q-text">Hva er beacon-rammer i WiFi?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Access points sender beacons som annonserer SSID, kanal og timing-informasjon.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 8 · Vanskelig</div>
+    <div class="q-text">Hva er rollen til tilfeldig backoff i CSMA/CA?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">CSMA/CA bruker tilfeldig backoff for å redusere sannsynlighet for samtidig sending.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 9 · Lett</div>
+    <div class="q-text">Hvilke kanaler brukes i 2.4 GHz WiFi for minst mulig interferens?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Kanalene 1, 6 og 11 brukes ofte for minimal overlapp og mindre interferens.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 10 · Vanskelig</div>
+    <div class="q-text">Hva skjer under en WiFi-handover?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Handover innebærer skanning, valg av nytt AP og re-assosiering med minst mulig avbrudd.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 11 · Middels</div>
+    <div class="q-text">Hva er cellestruktur i mobilnett, og hva er fordelen?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Mobilnett deler dekningsområdet i celler, hver betjent av en basestasjon. Samme frekvenser kan gjenbrukes i celler som er langt nok fra hverandre til at interferens er akseptabel — dette kalles frekvensgjenbruk. Jo mindre cellene er, desto tettere er gjenbruket og desto høyere er den totale systemkapasiteten.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 12 · Vanskelig</div>
+    <div class="q-text">Hva er planlagt tilgang i mobilnett-uplink?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Basestasjonen planlegger ressurser slik at terminaler får koordinerte tids-/frekvensblokker.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 13 · Lett</div>
+    <div class="q-text">Hva er kjernenettets rolle i 4G/5G?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Kjernenett skiller brukerplan og kontrollplan for skalerbar mobilitet og tjenestestyring.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 14 · Middels</div>
+    <div class="q-text">Hva er forskjellen mellom FR1 og FR2 i 5G?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">FR1 gir bedre dekning, mens FR2 (mmWave) gir høyere kapasitet men kortere rekkevidde.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 15 · Vanskelig</div>
+    <div class="q-text">Hva er de viktigste utfordringene med mmWave-frekvenser i 5G?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">mmWave (over 24 GHz) blokkeres lett av bygninger, trær og til og med regn — rekkevidde er svært kort. Dette krever tett nett av småceller og avansert beamforming for å rette strålen presist mot terminalen. Til gjengjeld gir mmWave enorme mengder tilgjengelig spektrum og svært høy kapasitet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 16 · Middels</div>
+    <div class="q-text">Hva er MIMO og beamforming?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Flere antenner muliggjør spatial multiplexing og målrettede stråler for høyere spektral effektivitet.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 17 · Lett</div>
+    <div class="q-text">Hva er mobilitetshåndtering i mobilnett?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Mobilitetshåndtering flytter tilkobling mellom basestasjoner uten å bryte aktive sesjoner unødig.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 18 · Vanskelig</div>
+    <div class="q-text">Hva er GTP-tunneler, og hvorfor brukes de?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">GTP (GPRS Tunnelling Protocol) kapsler brukertrafikk mellom basestasjonen og kjernenettets brukerplan-funksjon (UPF i 5G). Tunnelen identifiseres med en TEID (Tunnel Endpoint ID). Fordi trafikken sendes gjennom GTP-tunnelen, kan terminalens IP-adresse holdes stabil selv under handover til ny basestasjon.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 19 · Middels</div>
+    <div class="q-text">Hva innebærer roaming mellom operatører?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Roaming krever autentisering, policy og avregning mellom besøkt og hjemmenett.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 20 · Vanskelig</div>
+    <div class="q-text">Hva er sendeeffektkontroll, og hva er formålet?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Effektkontroll reduserer interferens, forbedrer kapasitet og sparer batteri i terminalen.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 21 · Middels</div>
+    <div class="q-text">Hvorfor er kollisjonsdeteksjon vanskelig i trådløse nett?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Eget sendesignal dominerer mottakskjeden, så samtidige kollisjoner er vanskelige å høre direkte.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 22 · Vanskelig</div>
+    <div class="q-text">Hva er småceller, og hvordan øker de kapasiteten?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Småceller øker kapasitet gjennom tettere frekvensgjenbruk over mindre geografiske områder.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 23 · Lett</div>
+    <div class="q-text">Hvorfor er lav latens viktig ved handover?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Lav handover-latens er kritisk for tale, gaming og andre sanntidsapplikasjoner.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 24 · Middels</div>
+    <div class="q-text">Hva er forskjellen på tilgangsstyring i WiFi og mobilnett?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">WiFi er mer distribuert og konkurransebasert, mens mobilnett i større grad er sentralt planlagt.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Spørsmål 25 · Vanskelig</div>
+    <div class="q-text">Hva kjennetegner tap på radiolinker?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Se svar</button>
+      <div class="answer">Radiotap kommer ofte i burst, noe som påvirker kodingsvalg, interleaving og retransmisjonsstrategi.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Vår 2026</p>
+  </div>
+</footer>
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script src="../quiz.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

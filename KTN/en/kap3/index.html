@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 3 — The Transport Layer</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../../en/" class="brand">TTM4100</a>
+    <a href="../../en/" class="nav-back">&larr; All chapters</a>
+  </div>
+</nav>
+<main data-chapter="Chapter 3: The Transport Layer">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Chapter 3 · The Transport Layer</div>
+  <h1>The Transport <em>Layer</em></h1>
+  <p class="lede">From simple multiplexing and UDP to reliable TCP, congestion control, and QUIC.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Overview</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Parts</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test yourself</a></li>
+  </ol>
+</div>
+</nav>
+
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">Overview</div>
+  <h2>The big <em>picture</em></h2>
+  <p class="section-intro">The transport layer bridges the gap between the unreliable network and the applications that demand order and guarantees.</p>
+
+  <p class="dropcap">The transport layer is like the difference between sending a <strong>postcard</strong> and a <strong>registered letter</strong>. A postcard is quick and cheap — you write it, drop it in the mailbox, and hope it arrives. You never find out whether the recipient got it. A registered letter costs more effort (receipt, tracking, signature upon delivery), but you <em>know</em> it got there. In the networking world, UDP is the postcard and TCP is the registered letter.</p>
+
+  <p>The network layer (IP) delivers packets between machines — but it provides no guarantees. Packets can disappear, arrive out of order, or be duplicated. The transport layer sits on top of IP and offers two vastly different services to applications: <strong>UDP</strong> merely adds port numbers (so the right process receives the packet) and a simple checksum, but otherwise inherits IP's "best effort" delivery. <strong>TCP</strong> adds reliable delivery, ordering guarantees, flow control, and congestion control — everything IP lacks.</p>
+
+  <figure>
+    <svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg" style="max-width:720px;">
+      <!-- Host A -->
+      <rect x="40" y="30" width="200" height="280" rx="8" fill="#f4f1ea" stroke="#c9c0ae" stroke-width="1.5"/>
+      <text x="140" y="22" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="12" font-weight="600" fill="#1a1612">Host A</text>
+      <rect x="60" y="50" width="160" height="44" rx="4" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="140" y="77" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#6b6257">Application</text>
+      <rect x="60" y="110" width="160" height="54" rx="4" fill="#e8d4cd" stroke="#b04428" stroke-width="1.5"/>
+      <text x="140" y="133" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="600" fill="#b04428">Transport Layer</text>
+      <text x="140" y="150" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#b04428">UDP / TCP</text>
+      <rect x="60" y="180" width="160" height="44" rx="4" fill="#d4dce8" stroke="#2d4a7a" stroke-width="1"/>
+      <text x="140" y="207" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#2d4a7a">Network Layer (IP)</text>
+      <rect x="60" y="240" width="160" height="44" rx="4" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="140" y="267" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#6b6257">Link + Physical</text>
+
+      <!-- Host B -->
+      <rect x="480" y="30" width="200" height="280" rx="8" fill="#f4f1ea" stroke="#c9c0ae" stroke-width="1.5"/>
+      <text x="580" y="22" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="12" font-weight="600" fill="#1a1612">Host B</text>
+      <rect x="500" y="50" width="160" height="44" rx="4" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="580" y="77" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#6b6257">Application</text>
+      <rect x="500" y="110" width="160" height="54" rx="4" fill="#e8d4cd" stroke="#b04428" stroke-width="1.5"/>
+      <text x="580" y="133" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="600" fill="#b04428">Transport Layer</text>
+      <text x="580" y="150" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#b04428">UDP / TCP</text>
+      <rect x="500" y="180" width="160" height="44" rx="4" fill="#d4dce8" stroke="#2d4a7a" stroke-width="1"/>
+      <text x="580" y="207" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#2d4a7a">Network Layer (IP)</text>
+      <rect x="500" y="240" width="160" height="44" rx="4" fill="#e8e3d6" stroke="#c9c0ae" stroke-width="1"/>
+      <text x="580" y="267" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="12" fill="#6b6257">Link + Physical</text>
+
+      <!-- UDP arrow (top, simple one-way) -->
+      <line x1="220" y1="120" x2="480" y2="120" stroke="#3d6b3a" stroke-width="2" stroke-dasharray="6,4"/>
+      <polygon points="480,120 470,115 470,125" fill="#3d6b3a"/>
+      <text x="350" y="112" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="10" font-weight="600" fill="#3d6b3a">UDP: "fire and forget"</text>
+
+      <!-- TCP arrows (bottom, bidirectional with ACKs) -->
+      <line x1="220" y1="145" x2="480" y2="145" stroke="#2d4a7a" stroke-width="2"/>
+      <polygon points="480,145 470,140 470,150" fill="#2d4a7a"/>
+      <line x1="480" y1="155" x2="220" y2="155" stroke="#b04428" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <polygon points="220,155 230,150 230,160" fill="#b04428"/>
+      <text x="350" y="173" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="10" font-weight="600" fill="#2d4a7a">TCP: data + ACK (reliable)</text>
+
+      <!-- Network layer connection -->
+      <line x1="220" y1="202" x2="480" y2="202" stroke="#c9c0ae" stroke-width="1.5" stroke-dasharray="3,3"/>
+      <text x="350" y="220" text-anchor="middle" font-family="'IBM Plex Sans',sans-serif" font-size="10" fill="#6b6257">IP: "best effort" — no guarantees</text>
+    </svg>
+    <figcaption>The transport layer sits between the application and the network layer. UDP sends data straight away without waiting for a response. TCP builds a reliable two-way connection with acknowledgements (ACK) and retransmission.</figcaption>
+  </figure>
+
+  <div class="callout callout-green">
+    <span class="label">When is each used?</span>
+    <p>When you download a file, TCP is used because every single byte must arrive in the correct order. When you talk on Discord, UDP is used because it is more important that the audio arrives quickly than that every single audio packet arrives — a lost packet causes a small glitch, but a delayed packet makes the conversation unusable.</p>
+  </div>
+
+  <p>The chapter builds up layer by layer: first multiplexing and UDP (the simple part), then the principles of reliable data transfer (the rdt protocols), then TCP with everything it entails, and finally congestion control — the mechanisms that prevent the Internet from collapsing under its own traffic.</p>
+</div>
+</section>
+
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Parts</div>
+  <h2>Explore the <em>chapter</em></h2>
+  <div class="subpage-list">
+    <a href="transport-udp.html" class="subpage-card">
+      <span class="sp-icon">3a</span>
+      <div class="sp-info"><div class="sp-title">Services, mux/demux, and UDP</div><div class="sp-desc">The transport layer's role, multiplexing and demultiplexing, UDP segments and the checksum</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="palitelig-dataoverforing.html" class="subpage-card">
+      <span class="sp-icon">3b</span>
+      <div class="sp-info"><div class="sp-title">Reliable data transfer</div><div class="sp-desc">The rdt protocols, pipelining, Go-Back-N, and Selective Repeat</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="tcp.html" class="subpage-card">
+      <span class="sp-icon">3c</span>
+      <div class="sp-info"><div class="sp-title">TCP</div><div class="sp-desc">Reliable data transfer, TCP segments, flow control, handshake, and connection management</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+    <a href="congestion.html" class="subpage-card">
+      <span class="sp-icon">3d</span>
+      <div class="sp-info"><div class="sp-title">Congestion control and evolution</div><div class="sp-desc">Slow start, AIMD, TCP Reno/Tahoe/CUBIC, fairness, and QUIC</div></div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<section id="quiz">
+<div class="container">
+  <h2>Test yourself</h2>
+  <p class="section-intro">Check whether you have understood the most important concepts from this chapter.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 1 · Easy</div>
+    <div class="q-text">Which statement best describes transport-layer multiplexing and demultiplexing?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Port numbers are used to deliver data to the correct process on the correct host.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 2 · Medium</div>
+    <div class="q-text">In practice, which statement about the UDP header size is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The UDP header is 8 bytes, giving low protocol overhead.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 3 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the limitation of simple checksum error detection is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Checksums detect many errors, but can rarely miss certain bit patterns.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 4 · Medium</div>
+    <div class="q-text">In practice, which statement about stop-and-wait transmission is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Stop-and-wait allows only one outstanding packet before the sender waits for an ACK.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 5 · Easy</div>
+    <div class="q-text">Which statement best describes why pipelining improves efficiency?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Pipelining keeps multiple packets in flight and reduces idle time between RTTs.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 6 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of Go-Back-N behavior on loss is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Go-Back-N retransmits the lost packet and all subsequent packets in the window.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 7 · Medium</div>
+    <div class="q-text">In practice, which statement about Selective Repeat behavior on loss is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Selective Repeat retransmits only missing packets and buffers the rest.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 8 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of sequence numbers in reliable transfer is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Sequence numbers allow duplicate detection and correct ordering at the receiver.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 9 · Easy</div>
+    <div class="q-text">Which statement best describes cumulative ACKs in TCP?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">An ACK number confirms that all bytes before that number were received correctly.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 10 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the TCP three-way handshake is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The three-way handshake synchronizes sequence numbers and establishes state at both ends.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 11 · Medium</div>
+    <div class="q-text">In practice, which statement about flow control with rwnd is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The receiver advertises rwnd to prevent the sender from overrunning the receive buffer.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 12 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of congestion control with cwnd is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The sender limits its send window with cwnd to avoid overloading the network.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 13 · Easy</div>
+    <div class="q-text">Which statement best describes slow start?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">In slow start, cwnd grows roughly exponentially, typically doubling per RTT.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 14 · Medium</div>
+    <div class="q-text">In practice, which statement about congestion avoidance is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">In congestion avoidance, cwnd increases linearly, about 1 MSS per RTT.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 15 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the AIMD principle is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">TCP uses additive increase and multiplicative decrease for stable and fair sharing.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 16 · Medium</div>
+    <div class="q-text">In practice, which statement about response to timeout in classic TCP Reno is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">On timeout, cwnd is reduced sharply and the connection returns to cautious startup behavior.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 17 · Easy</div>
+    <div class="q-text">Which statement best describes three duplicate ACKs?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Three duplicate ACKs are treated as likely loss and trigger fast retransmit before timeout.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 18 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of fast recovery in Reno is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Reno keeps data flowing after fast retransmit instead of restarting from scratch.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 19 · Medium</div>
+    <div class="q-text">In practice, which statement about the relation between MTU and MSS is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">MSS is the TCP payload size that avoids IP fragmentation for the current MTU.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 20 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of RTT estimation in TCP is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">TCP uses smoothed RTT and variance to set a robust retransmission timer.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 21 · Medium</div>
+    <div class="q-text">In practice, which statement about TCP sequence numbers are byte-oriented is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The sequence number identifies the first payload byte in the segment, not a packet counter.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 22 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of head-of-line blocking in TCP is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Loss of one segment can block delivery of later data even if they have already arrived.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 23 · Easy</div>
+    <div class="q-text">Which statement best describes why QUIC reduces HOL problems?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">QUIC uses independent streams so loss in one stream does not block all others.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 24 · Medium</div>
+    <div class="q-text">In practice, which statement about well-known and ephemeral ports is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Servers often listen on well-known ports, while clients use temporary ephemeral ports.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 25 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the pseudo-header in transport checksums is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The pseudo-header binds the checksum to IP addresses and protocol fields for extra protection.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Spring 2026</p>
+  </div>
+</footer>
+<script src="../../quiz.js"></script>
+<script src="../../chat-widget.js"></script>
+<script src="../../lang-switch.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>

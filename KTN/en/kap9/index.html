@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 9 — Multimedia Networking</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../../en/" class="brand">TTM4100</a>
+    <a href="../" class="nav-back">&larr; All chapters</a>
+  </div>
+</nav>
+<main data-chapter="Chapter 9: Multimedia Networking">
+<header class="hero">
+<div class="container">
+  <div class="eyebrow">Chapter 9 · Data Communications</div>
+  <h1>Multimedia <em>Networking</em></h1>
+  <p class="lede">How audio and video travel over a network that really only promises "best effort" — and what happens when the packets don't arrive on time.</p>
+</div>
+</header>
+
+<nav class="chapter-toc">
+<div class="container">
+  <ol class="chapter-toc-list">
+    <li><span class="toc-num">01</span><a href="#overblikk">Overview</a></li>
+    <li><span class="toc-num">02</span><a href="#deler">Parts</a></li>
+    <li><span class="toc-num">03</span><a href="#quiz">Test yourself</a></li>
+  </ol>
+</div>
+</nav>
+
+<section id="overblikk">
+<div class="container">
+  <div class="section-badge">The big picture</div>
+  <h2>A live concert through the <em>postal system</em></h2>
+  <p class="section-intro">The Internet was designed for data that tolerates delay. Multimedia requires something entirely different — and this entire chapter is about how we bridge that gap.</p>
+
+  <p class="dropcap">Imagine you are going to hold a live concert, but the musicians are scattered across the country — and the only way to communicate is the postal system. Every sheet of music you send arrives, but some letters take one day, others take five. For ordinary correspondence, that is unproblematic. But for the musicians, it is a disaster: if the drum note arrives three bars late, the entire piece sounds terrible. <em>That</em> is the problem with multimedia over the Internet. The network only guarantees "best effort" — the packets will probably arrive eventually, but no one promises <em>when</em>. For email and web pages, that does not matter. For video and voice, timing is everything.</p>
+
+  <p>The solution is surprisingly elegant: we cannot fix the network (it will always have variable delay), but we can build smart mechanisms in the endpoints. The most important idea is the <strong>playout buffer</strong> — a temporary store at the receiver that collects packets and plays them out at a steady rate, even though they arrived at uneven intervals. It is as if the concert conductor waits to start the piece until enough sheets of music have arrived, so the musicians always have the next note ready.</p>
+
+  <figure>
+    <svg viewBox="0 0 760 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L6,4 L0,8 z" fill="#1a1612"/></marker>
+      </defs>
+      <!-- Source -->
+      <rect x="10" y="60" width="100" height="60" fill="#f4f1ea" stroke="#1a1612" stroke-width="2" rx="4"/>
+      <text x="60" y="87" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#1a1612">Source</text>
+      <text x="60" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">(camera/microphone)</text>
+      <!-- Arrow to encoder -->
+      <line x1="110" y1="90" x2="155" y2="90" stroke="#1a1612" stroke-width="2" marker-end="url(#arw)"/>
+      <!-- Encoder -->
+      <rect x="162" y="60" width="90" height="60" fill="#e8e3d6" stroke="#2d4a7a" stroke-width="2" rx="4"/>
+      <text x="207" y="87" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#2d4a7a">Encoder</text>
+      <text x="207" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">MPEG / PCM</text>
+      <!-- Arrow to network -->
+      <line x1="252" y1="90" x2="297" y2="90" stroke="#1a1612" stroke-width="2" marker-end="url(#arw)"/>
+      <!-- Network cloud -->
+      <ellipse cx="380" cy="90" rx="75" ry="42" fill="#f4f1ea" stroke="#b04428" stroke-width="2" stroke-dasharray="6 3"/>
+      <text x="380" y="85" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#b04428">Internet</text>
+      <text x="380" y="102" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#b04428">variable delay</text>
+      <!-- Jitter visualization: small packets with varying gaps -->
+      <rect x="315" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <rect x="340" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <rect x="350" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <rect x="395" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <rect x="425" y="42" width="6" height="10" fill="#b04428" rx="1"/>
+      <text x="380" y="38" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#b04428">jitter</text>
+      <!-- Arrow to buffer -->
+      <line x1="455" y1="90" x2="500" y2="90" stroke="#1a1612" stroke-width="2" marker-end="url(#arw)"/>
+      <!-- Playout buffer -->
+      <rect x="507" y="55" width="110" height="70" fill="#e8e3d6" stroke="#3d6b3a" stroke-width="2" rx="4"/>
+      <text x="562" y="85" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#3d6b3a">Playout</text>
+      <text x="562" y="100" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#3d6b3a">buffer</text>
+      <!-- Even packets out of buffer -->
+      <rect x="524" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <rect x="540" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <rect x="556" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <rect x="572" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <rect x="588" y="130" width="8" height="10" fill="#3d6b3a" rx="1"/>
+      <text x="562" y="155" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="#3d6b3a">steady rate out</text>
+      <!-- Arrow to display -->
+      <line x1="617" y1="90" x2="660" y2="90" stroke="#1a1612" stroke-width="2" marker-end="url(#arw)"/>
+      <!-- Display -->
+      <rect x="667" y="60" width="80" height="60" fill="#f4f1ea" stroke="#1a1612" stroke-width="2" rx="4"/>
+      <text x="707" y="87" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#1a1612">Display</text>
+      <text x="707" y="103" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="#6b6257">/ speaker</text>
+      <!-- Bottom label -->
+      <text x="380" y="188" text-anchor="middle" font-family="Newsreader" font-size="13" font-style="italic" fill="#6b6257">The buffer absorbs jitter: uneven packets in → smooth playout</text>
+    </svg>
+    <figcaption>Multimedia pipeline: the source encodes audio/video, the network introduces variable delay (jitter), and the playout buffer at the receiver smooths out the variation so playback is steady.</figcaption>
+  </figure>
+
+  <div class="callout callout-blue">
+    <span class="label">Why Netflix suddenly gets pixelated</span>
+    <p>When you are watching Netflix and the picture suddenly becomes pixelated, it is because DASH (Dynamic Adaptive Streaming over HTTP) has switched to a lower quality because the network got slower. Your client requests video segments at the resolution it believes the network can handle right now. If it gets better again, it switches back to HD. All of this happens automatically, without you pressing anything — and it is a direct result of the techniques in this chapter.</p>
+  </div>
+
+  <p>The chapter covers the entire spectrum: from how analog audio and video become a bit stream (sampling, compression, CBR vs. VBR), through streaming architectures (HTTP/TCP vs. UDP, DASH), to the special challenges of real-time conversations (VoIP). There we learn that delay over 400 ms ruins a phone call, that <em>jitter</em> is more dangerous than average delay, and that clever techniques like FEC (Forward Error Correction) and interleaving allow us to recover lost packets without waiting for retransmission. Finally, we meet RTP — the protocol that gives multimedia packets what UDP lacks: timestamps, sequence numbers, and type identification.</p>
+</div>
+</section>
+
+<section id="deler">
+<div class="container">
+  <div class="section-badge">Parts</div>
+  <h2>Explore the <em>chapter</em></h2>
+  <div class="subpage-list">
+    <a href="innhold.html" class="subpage-card">
+      <span class="sp-icon">9</span>
+      <div class="sp-info">
+        <div class="sp-title">Multimedia Networking</div>
+        <div class="sp-desc">Audio and video as bits, streaming, VoIP, jitter, playout buffer, FEC, and RTP</div>
+      </div>
+      <span class="sp-arrow">&rarr;</span>
+    </a>
+  </div>
+</div>
+</section>
+
+<section id="quiz">
+<div class="container">
+  <h2>Test yourself</h2>
+  <p class="section-intro">Check whether you have understood the most important concepts from this chapter.</p>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 1 · Easy</div>
+    <div class="q-text">Which statement best describes the difference between streaming and full download?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Streaming starts playback before the full file is received by using continuous buffering.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 2 · Medium</div>
+    <div class="q-text">In practice, which statement about the role of the playout buffer is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">The playout buffer smooths uneven packet arrivals to keep playback steady.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 3 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of the tradeoff of a larger buffer is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A larger buffer tolerates more jitter but increases end-to-end delay.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 4 · Medium</div>
+    <div class="q-text">In practice, which statement about what jitter means is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Jitter is variation in packet delay, not necessarily high average delay.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 5 · Easy</div>
+    <div class="q-text">Which statement best describes DASH client bitrate selection?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A DASH client selects segment quality dynamically based on network measurements and buffer level.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 6 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of segment length in adaptive video is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Shorter segments adapt faster but increase protocol and request overhead.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 7 · Medium</div>
+    <div class="q-text">In practice, which statement about CDNs for multimedia is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A CDN reduces delay and backbone load by serving media from nearby edge nodes.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 8 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of RTP sequence numbers is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">RTP sequence numbers are used to detect loss and handle reordering at the receiver.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 9 · Easy</div>
+    <div class="q-text">Which statement best describes RTP timestamps?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">RTP timestamps help receivers place media correctly on the playback timeline.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 10 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of RTCP feedback is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">RTCP reports quality metrics such as loss and jitter for adaptive stream control.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 11 · Medium</div>
+    <div class="q-text">In practice, which statement about delay bounds for natural voice conversation is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Roughly below 150 ms feels natural for conversation; higher delay makes dialogue harder.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 12 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of what happens beyond 400 ms voice delay is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">At very high delay, participants talk over each other and conversation flow degrades.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 13 · Easy</div>
+    <div class="q-text">Which statement best describes why UDP is often used for real-time media?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">UDP avoids retransmission latency and lets applications directly control loss-time tradeoffs.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 14 · Medium</div>
+    <div class="q-text">In practice, which statement about a drawback of TCP for live media is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">TCP retransmissions and head-of-line blocking can add unacceptable delay to live media.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 15 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of FEC in media streams is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">FEC adds redundancy so receivers can recover losses without retransmission.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 16 · Medium</div>
+    <div class="q-text">In practice, which statement about interleaving is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Interleaving spreads burst losses over time so impairments are less noticeable.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 17 · Easy</div>
+    <div class="q-text">Which statement best describes video QoE factors?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Startup time, rebuffering, visual quality, and quality switches strongly affect user experience.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 18 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of adaptive bitrate under poor networks is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">When capacity drops, the client should lower bitrate early to avoid playback stalls.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 19 · Medium</div>
+    <div class="q-text">In practice, which statement about low-latency live streaming is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Low-latency setups use smaller buffers and shorter segments but tolerate less network variation.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 20 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of I/P/B frames in video coding is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">I-frames provide reference points, while P/B-frames improve compression via temporal prediction.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 21 · Medium</div>
+    <div class="q-text">In practice, which statement about keyframe interval is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">A shorter keyframe interval improves seeking and robustness but requires more bitrate.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 22 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of lip-sync is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Audio and video must be synchronized with timestamps and clock handling for natural playback.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 23 · Easy</div>
+    <div class="q-text">Which statement best describes multicast in distribution networks?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Multicast can scale one-to-many efficiently where infrastructure supports it.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 24 · Medium</div>
+    <div class="q-text">In practice, which statement about why OTT often uses unicast is most correct?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Unicast works across today&#x27;s Internet without requiring global multicast support.</div>
+    </div>
+  </div>
+
+  <div class="quiz" data-quiz>
+    <div class="q-label">Question 25 · Hard</div>
+    <div class="q-text">In a larger network setting, which evaluation of pacing and congestion control in media delivery is most accurate?</div>
+    <div class="quiz-reveal">
+      <button class="reveal-btn">Show answer</button>
+      <div class="answer">Smooth pacing and congestion-aware control reduce bursts, loss, and arrival variance.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+</main>
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TTM4100 · Spring 2026</p>
+  </div>
+</footer>
+<script src="../../chat-widget.js"></script>
+<script src="../../lang-switch.js"></script>
+<script src="../../quiz.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>
