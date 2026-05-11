@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Økt — TDT4237</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/png" href="favicon.png">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="./" class="brand">TDT4237</a>
+    <a href="./" class="nav-back">&larr; Forside</a>
+  </div>
+</nav>
+<main data-chapter="Øktmodus">
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">Kort fokusøkt</div>
+    <h1>Start en <em>økt</em></h1>
+    <p class="lede">Velg en tidsramme, svar uten fasit først, og marker rødt, gult eller grønt etterpå.</p>
+  </div>
+</header>
+<section id="timer">
+  <div class="container">
+    <div class="session-panel">
+      <label for="minutes">Minutter</label>
+      <input id="minutes" data-session-minutes type="number" value="25" min="5" max="180">
+      <button class="session-btn" data-session-start>Start</button>
+      <button class="session-btn" data-session-stop>Pause</button>
+      <div class="session-timer" data-session-timer>25:00</div>
+    </div>
+  </div>
+</section>
+<section id="sporsmal">
+  <div class="container">
+    <div class="practice-toolbar">
+      <div class="practice-count"><span data-practice-count>0</span> spørsmål i denne økten</div>
+      <a href="blandet.html" class="nav-back">Alle blandede spørsmål &rarr;</a>
+    </div>
+    <div data-practice-root data-mode="mixed" data-chapter-filter="all" data-limit="12"></div>
+  </div>
+</section>
+</main>
+<footer><div class="container"><div class="ornament">&#10038; &#10038; &#10038;</div><p>NTNU · TDT4237 · Vår 2026</p></div></footer>
+<script src="questions.js"></script>
+<script src="srs.js"></script>
+<script src="practice.js"></script>
+<script src="session.js"></script>
+</body>
+</html>

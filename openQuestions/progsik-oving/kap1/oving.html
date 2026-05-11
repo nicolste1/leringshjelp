@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Øving kapittel 1 — TDT4237</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../favicon.png">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TDT4237</a>
+    <a href="../" class="nav-back">&larr; Forside</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+
+<main data-chapter="Kapittel 1: Sikkerhetsprinsipper">
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">Kapittel 1 · Eksamensøving</div>
+    <h1>Sikkerhets<em>prinsipper</em></h1>
+    <p class="lede">Fundamentet for resten av faget: CIA-triaden, lagdelt forsvar, minste privilegium, sikre standardvalg og presist språk for risiko.</p>
+    <div class="practice-hero-note">
+      <span class="practice-pill">12 spørsmål</span>
+      <span class="practice-pill">Begrepspresisjon</span>
+      <span class="practice-pill">Eksempelbasert fasit</span>
+    </div>
+  </div>
+</header>
+
+<section id="hva-ma-du-kunne">
+  <div class="container">
+    <div class="section-badge">Hva må du kunne?</div>
+    <h2>Kapittelets <em>kjerne</em></h2>
+    <p class="section-intro">På eksamen er kapittel 1 sjelden det største kapittelet alene, men begrepene brukes overalt. Målet er derfor at du kan forklare prinsippene presist og bruke dem i små scenarioer, designvalg og risikovurderinger.</p>
+    <ul>
+      <li><strong>CIA-triaden:</strong> forklare konfidensialitet, integritet og tilgjengelighet, og vise en konflikt mellom dem.</li>
+      <li><strong>Defense in depth:</strong> foreslå flere uavhengige kontroller som stopper, oppdager eller begrenser samme angrep.</li>
+      <li><strong>Least privilege:</strong> identifisere overprivilegert tilgang og forklare hvordan mindre rettigheter begrenser skade.</li>
+      <li><strong>Fail-safe defaults:</strong> skille fail-open og fail-closed, og begrunne valget med security og safety.</li>
+      <li><strong>Risikospråk:</strong> skille trussel, sårbarhet, risiko og angrepsoverflate i ett konkret eksempel.</li>
+      <li><strong>Security by design:</strong> forklare hvorfor sikkerhet må bygges inn tidlig, ikke bare patches etterpå.</li>
+      <li><strong>Svakeste ledd og kompartmentalisering:</strong> vise hvordan systemer deles opp for å begrense skade.</li>
+      <li><strong>Sporbarhet og logging:</strong> drøfte hvordan logger styrker etterforskning, men selv blir sensitive data.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="begreper">
+  <div class="container">
+    <div class="section-badge">Begreper</div>
+    <h2>Mini-ordliste før <em>spørsmålene</em></h2>
+    <p class="section-intro">Bruk denne lista når du skriver svar. Fasitene forklarer også begrepene underveis, men du lærer mer hvis du prøver å bruke ordene selv først.</p>
+    <table>
+      <thead>
+        <tr><th>Begrep</th><th>Kort forklaring</th><th>Typisk eksempel</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>CIA</td><td>Tre grunnleggende sikkerhetsmål: hemmelighold, korrekthet og oppetid.</td><td>Journaldata må være skjult, korrekte og tilgjengelige i akutten.</td></tr>
+        <tr><td>Defense in depth</td><td>Flere uavhengige lag med kontroller, slik at ett brudd ikke gir full kompromittering.</td><td>MFA, autorisasjon per ressurs, parameteriserte spørringer og logging.</td></tr>
+        <tr><td>Least privilege</td><td>Gi bare rettighetene som faktisk trengs for oppgaven.</td><td>En rapportbruker i databasen får kun `SELECT`, ikke adminrettigheter.</td></tr>
+        <tr><td>Fail-closed</td><td>Nekt tilgang når systemet ikke kan avgjøre om tilgang er lov.</td><td>Stopp en banktransaksjon hvis policy-sjekken feiler.</td></tr>
+        <tr><td>Fail-open</td><td>Tillat tilgang når kontrollen feiler, vanligvis av hensyn til tilgjengelighet eller safety.</td><td>Nødutgang åpnes selv om adgangssystemet er nede.</td></tr>
+        <tr><td>Angrepsoverflate</td><td>Alle inngangspunkter en angriper kan prøve direkte eller indirekte.</td><td>API-er, login, adminpanel, avhengigheter, CI/CD og ansatte.</td></tr>
+        <tr><td>Security by design</td><td>Sikkerhet bygges inn i krav, arkitektur og utviklingsløp før systemet lanseres.</td><td>Trusselmodellering, sikre standardvalg, review og sikkerhetstester i CI.</td></tr>
+        <tr><td>Kompartmentalisering</td><td>Systemet deles i adskilte soner slik at ett brudd ikke gir tilgang til alt.</td><td>Separate tjenestekontoer, nettverkssegmenter og secrets per integrasjon.</td></tr>
+        <tr><td>Sporbarhet</td><td>Systemet kan dokumentere hvem som gjorde hva, når og mot hvilken ressurs.</td><td>Audit-logger for adminhandlinger med beskyttet lagring og retensjon.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="slik-over-du">
+  <div class="container">
+    <div class="section-badge">Øvingsstrategi</div>
+    <h2>Slik bruker du <em>siden</em></h2>
+    <p class="section-intro">Skriv korte eksamenssvar først. Ikke prøv å memorere fasiten ordrett; prøv heller å kopiere strukturen: definisjon, eksempel, avveiing.</p>
+    <ol>
+      <li>Start med spørsmål 1, 5, 7 og 11 for å få begrepsspråket på plass.</li>
+      <li>Ta spørsmål 2, 3, 8 og 9 for å øve på konkrete kontroller, designvalg og skadebegrensning.</li>
+      <li>Avslutt med spørsmål 4, 6, 10 og 12, der du må drøfte kontekst og koble begreper sammen.</li>
+      <li>Marker rødt hvis du bare kunne definisjonen, gult hvis eksempelet manglet, og grønt hvis du klarte definisjon, eksempel og begrunnelse.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="sporsmal">
+  <div class="container">
+    <div class="practice-toolbar">
+      <div class="practice-count"><span data-practice-count>0</span> spørsmål</div>
+      <a href="../blandet.html" class="nav-back">Blandet øving &rarr;</a>
+    </div>
+    <div data-practice-root data-chapter-filter="kap1"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="ornament">&#10038; &#10038; &#10038;</div>
+    <p>NTNU · TDT4237 · Vår 2026</p>
+  </div>
+</footer>
+<script src="../questions.js"></script>
+<script src="../srs.js"></script>
+<script src="../practice.js"></script>
+<script src="../nav-search.js"></script>
+</body>
+</html>

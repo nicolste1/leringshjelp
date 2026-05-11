@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapittel 1 — Introduksjon og sikkerhetsprinsipper</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../favicon.png">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="container">
+    <a href="../" class="brand">TDT4237</a>
+    <a href="../" class="nav-back">&larr; Alle kapitler</a>
+    <div class="nav-search-wrapper">
+      <svg class="nav-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="nav-search" placeholder="Laster…" autocomplete="off" disabled>
+      <div id="nav-search-results"></div>
+    </div>
+  </div>
+</nav>
+
+<main data-chapter="Kapittel 1: Introduksjon og sikkerhetsprinsipper">
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">Kapittel 1 · Fundament</div>
+    <h1>Sikkerhets<em>prinsipper</em></h1>
+    <p class="lede">Hva sikkerhetsingeniørfaget egentlig er — og hvorfor «det er sikkert nok» aldri har vært en god setning å si høyt.</p>
+  </div>
+</header>
+
+<nav class="chapter-toc">
+  <div class="container">
+    <ol class="chapter-toc-list">
+      <li><span class="toc-num">01</span><a href="#overblikk">Helhetsbilde</a></li>
+      <li><span class="toc-num">02</span><a href="#deler">Delsider</a></li>
+      <li><span class="toc-num">03</span><a href="#quiz">Test deg selv</a></li>
+    </ol>
+  </div>
+</nav>
+
+<section id="overblikk">
+  <div class="container">
+    <div class="section-badge">Overblikk</div>
+    <h2>Det store <em>bildet</em></h2>
+    <p class="section-intro">Sikkerhet er ikke en tilstand du oppnår — det er en egenskap du kontinuerlig vedlikeholder mot en aktiv motstander.</p>
+    <p class="lead">Tenk deg et hus. Du kan sette inn tyverisikrede låser, sette opp alarm, installere overvåkingskamera og gi naboen en reservenøkkel. Hver enkelt tiltak hjelper. Men hvis vinduskarmen i kjelleren er råtten, eller hvis alarmen varsler et selskap som ikke sender noen, hjelper det lite. Sikkerhet er ikke summen av enkeltkomponentene — det er styrken i den svakeste lenken, og spørsmålet om hvem som leter etter den.</p>
+
+    <figure class="fig-frame">
+      <svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, sans-serif">
+        <!-- Seks sikkerhetsmål: kjerne (CIA) + ytre ring (Privacy, Accountability, Non-Repudiation) -->
+        <!-- Kjerne CIA -->
+        <circle cx="290" cy="160" r="70" fill="rgba(176,68,40,0.07)" stroke="#b04428" stroke-width="2"/>
+        <circle cx="430" cy="160" r="70" fill="rgba(45,74,122,0.07)" stroke="#2d4a7a" stroke-width="2"/>
+        <circle cx="360" cy="240" r="70" fill="rgba(61,107,58,0.07)" stroke="#3d6b3a" stroke-width="2"/>
+        <text x="252" y="135" font-size="13" font-weight="600" fill="#b04428" text-anchor="middle">Konfidensialitet</text>
+        <text x="468" y="135" font-size="13" font-weight="600" fill="#2d4a7a" text-anchor="middle">Integritet</text>
+        <text x="360" y="285" font-size="13" font-weight="600" fill="#3d6b3a" text-anchor="middle">Tilgjengelighet</text>
+        <!-- Ytre ring -->
+        <text x="120" y="60" font-size="13" font-weight="600" fill="#c68a1f">Personvern</text>
+        <line x1="155" y1="68" x2="240" y2="120" stroke="#c68a1f" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="600" y="60" font-size="13" font-weight="600" fill="#c68a1f" text-anchor="end">Sporbarhet</text>
+        <line x1="565" y1="68" x2="480" y2="120" stroke="#c68a1f" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="360" y="335" font-size="13" font-weight="600" fill="#c68a1f" text-anchor="middle">Ikke-benektelse</text>
+        <line x1="360" y1="320" x2="360" y2="305" stroke="#c68a1f" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="360" y="30" font-size="11" font-style="italic" fill="#6b6257" text-anchor="middle">CIA er kjernen — men ikke det hele</text>
+      </svg>
+      <figcaption>Seks sikkerhetsmål: CIA-triaden er fundamentet, mens personvern, sporbarhet og ikke-benektelse dekker hva CIA alene ikke fanger.</figcaption>
+    </figure>
+
+    <p>Ross Anderson åpner <em>Security Engineering</em> med en observasjon som er vanskelig å bestride: de fleste sikkerhetssvikt skyldes ikke at angriperen var genial, men at forsvareren var uoppmerksom. Defense in depth, least privilege og fail-safe defaults er ikke fancy begreper — de er den intellektuelle disiplinen som gjør det mulig å bygge systemer der enkeltfeil ikke fører til katastrofe.</p>
+
+    <div class="callout callout-blue">
+      <h4>McGraws definisjon av programvaresikkerhet</h4>
+      <p><em>«Software security is the practice of building software to be secure and to continue to function properly under malicious attack.»</em> — Gary McGraw. Merk to ord: <strong>building</strong> (designtid, ikke etterpå) og <strong>continue to function</strong> (resiliens, ikke bare avvergning).</p>
+    </div>
+
+    <div class="callout callout-green">
+      <h4>Kapittelets kjerneidé</h4>
+      <p>Sikkerhetsprinsipper er ikke regler du følger etter at systemet er bygget — de er designbeslutninger du tar mens du bygger det. Retroaktiv sikkerhet er alltid dyrere og alltid mer ufullstendig.</p>
+    </div>
+
+    <h3 style="font-family: var(--serif); font-size: 22px; margin-top: 36px;">Konteksten i 2026</h3>
+    <p>Ifølge <em>2025 Cyberthreat Defense Report</em> ble <strong>81,6 % av organisasjoner</strong> rammet av minst ett vellykket cyberangrep det siste året; 28,7 % opplevde seks eller flere. World Economic Forums Global Risks Report 2025 plasserer cyberspionasje og krigføring som femte største globale risiko over en toårshorisont. Bakteppet:</p>
+    <ul>
+      <li><strong>EU Cyber Resilience Act (CRA), januar 2025</strong> — pålegger leverandører av produkter med digitale elementer risikovurdering, dokumentasjon (SBOM, SDLC), samsvarsmerking og sårbarhetsrapportering.</li>
+      <li><strong>54 % av organisasjoner</strong> publiserer sårbar kode for å rekke en frist (ESG 2020) — penetrate &amp; patch som forretningsmodell.</li>
+      <li><strong>29 % av utviklere</strong> oppgir at de mangler kompetanse til å fikse sårbarhetene de finner.</li>
+    </ul>
+
+    <div class="margin-note">
+      <strong>Data&shy;privacy ≠ Data security.</strong> Data security er tiltak mot uautorisert tilgang. Data privacy er etterlevelse av regler for hvordan persondata samles inn, behandles, deles og slettes. Du kan ha streng datasikkerhet og likevel grovt brudd på personvernet — og motsatt.
+    </div>
+  </div>
+</section>
+
+<section id="deler">
+  <div class="container">
+    <div class="section-badge">Delsider</div>
+    <h2>Utforsk <em>kapittelet</em></h2>
+    <div class="subpage-list">
+      <a href="cia-triaden.html" class="subpage-card">
+        <div class="sp-icon">01–08</div>
+        <div class="sp-info">
+          <div class="sp-title">Sikkerhetsmål og kjerneprinsipper</div>
+          <div class="sp-desc">CIA-triaden, personvern, sporbarhet, ikke-benektelse — pluss defense in depth, least privilege og fail-safe defaults.</div>
+        </div>
+        <div class="sp-arrow">&rarr;</div>
+      </a>
+      <a href="kjerneprinsipper.html" class="subpage-card">
+        <div class="sp-icon">09–14</div>
+        <div class="sp-info">
+          <div class="sp-title">Kjerneprinsipper II</div>
+          <div class="sp-desc">Sikre svakeste ledd, kompartmentalisering, skepsis til tillit, KISS, Kerckhoffs' prinsipp og bruk av fellesressurser.</div>
+        </div>
+        <div class="sp-arrow">&rarr;</div>
+      </a>
+      <a href="trusselbilde.html" class="subpage-card">
+        <div class="sp-icon">15–20</div>
+        <div class="sp-info">
+          <div class="sp-title">Trusselbildet</div>
+          <div class="sp-desc">Trusselaktører, angrepsvektorer, angrepsoverflate, reelle hendelser, risikolandskapet i 2026 og penetrate &amp; patch-antimønsteret.</div>
+        </div>
+        <div class="sp-arrow">&rarr;</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="quiz">
+  <div class="container">
+    <h2>Test deg <em>selv</em></h2>
+    <p class="section-intro">23 spørsmål — fra definisjon til dilemma.</p>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 1 · Lett</div>
+      <div class="q-text">Hva er CIA-triaden, og hva står hvert bokstav for?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">CIA-triaden er tre grunnleggende sikkerhetsmål: <strong>Konfidensialitet</strong> (kun autoriserte parter får tilgang til informasjon), <strong>Integritet</strong> (informasjonen er korrekt og uendret) og <strong>Tilgjengelighet</strong> (systemet er tilgjengelig når det trengs).</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 2 · Lett</div>
+      <div class="q-text">Hva betyr «least privilege»?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Least privilege betyr at en bruker, prosess eller tjeneste kun skal ha de tilgangene som er strengt nødvendige for å utføre sin oppgave — og ikke mer. Det begrenser skadeomfanget ved kompromittering.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 3 · Lett</div>
+      <div class="q-text">Hva er forskjellen mellom en trussel, en sårbarhet og en risiko?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">En <strong>trussel</strong> er en potensiell skadelig hendelse (f.eks. SQL injection-angrep). En <strong>sårbarhet</strong> er en svakhet som gjør trusselen mulig å utnytte (f.eks. uparameterisert SQL). En <strong>risiko</strong> er kombinasjonen: sannsynligheten for at trusselen utnytter sårbarheten, multiplisert med konsekvensen.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 4 · Lett</div>
+      <div class="q-text">Hva betyr «fail-safe default»?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Fail-safe default betyr at systemet i utgangspunktet nekter tilgang («deny by default»), og at tilgang eksplisitt må innvilges. Hvis noe går galt eller en konfigurasjon mangler, faller systemet tilbake til den sikreste tilstanden.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 5 · Lett</div>
+      <div class="q-text">Gi et konkret eksempel på defense in depth.</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">En nettapplikasjon med defense in depth kan ha: (1) input-validering i frontenden, (2) parameteriserte spørringer i backend, (3) en database-bruker med kun SELECT-rettigheter, og (4) nettverksegmentering som hindrer databasen fra å nå internett. Hvert lag beskytter mot svikt i laget over.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 6 · Lett</div>
+      <div class="q-text">Hva er en angrepsoverflate?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Angrepsoverflaten er summen av alle inngangspunkter en angriper kan forsøke å utnytte: alle API-endepunkter, nettverksporter, brukergrensesnitt, tredjepartspakker, interne tjenester — alt som kan nås utenfra, direkte eller indirekte.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 7 · Middels</div>
+      <div class="q-text">Forklar hvordan konfidensialitet og tilgjengelighet kan stå i konflikt. Gi et eksempel.</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Et strengt krypteringskrav kan gjøre data utilgjengelige hvis nøkkelen går tapt — konfidensialitet er ivaretatt, men tilgjengeligheten er ødelagt. Et annet eksempel: å kreve MFA for alle innlogginger øker konfidensialiteten, men reduserer tilgjengeligheten for brukere uten mobiltelefon eller der MFA-tjenesten er nede.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 8 · Middels</div>
+      <div class="q-text">Hvorfor er «security by obscurity» utilstrekkelig som eneste forsvar?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Security by obscurity (å skjule implementasjonsdetaljer) er ikke et robust forsvar fordi: (1) hemmeligheter lekker over tid, (2) det gir ingen beskyttelse når koden er kompromittert eller offentlig, og (3) det hindrer ikke en bestemt angriper som allerede kjenner systemet. Kerckhoffs' prinsipp sier at et system skal være sikkert selv om alt unntatt nøkkelen er kjent.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 9 · Middels</div>
+      <div class="q-text">Hva er en insider threat, og hvorfor er den vanskeligere å forsvare mot enn et eksternt angrep?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">En insider threat er en person med legitim tilgang (ansatt, konsulent, leverandør) som misbruker den — enten ondsinnet eller ved uaktsomhet. Det er vanskeligere å forsvare mot fordi insideren: (1) allerede er autentisert og autorisert, (2) kjenner systemets svakheter, (3) kan operere uten å utløse nettverksbaserte alarmer, og (4) har sosial kapital som demper mistanke.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 10 · Middels</div>
+      <div class="q-text">Beskriv ett scenario der safety og security prioriterer ulikt.</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">I et sykehussystem: <strong>safety</strong> krever at medisinsk utstyr alltid skal være tilgjengelig, selv uten autentisering i en nødssituasjon («break-glass access»). <strong>Security</strong> krever at kun autorisert personell har tilgang for å hindre manipulering. En brannmur som blokkerer all trafikk øker security, men kan drepe en pasient hvis alarmsystemet ikke når overvåkingssentralen.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 11 · Middels</div>
+      <div class="q-text">Hva er forskjellen mellom en trusselaktør og en angriper?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">En <strong>trusselaktør</strong> er en potensiell kilde til skade — det kan være en nasjonalstat, en kriminell organisasjon, en konkurrent eller en insider. En <strong>angriper</strong> er en trusselaktør som aktivt forsøker å utnytte en sårbarhet. Ikke alle trusselaktører angriper; de representerer risiko basert på kapasitet og motivasjon.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 12 · Middels</div>
+      <div class="q-text">Hva betyr «reduce attack surface» i praksis for en webtjeneste?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Konkrete tiltak: (1) skru av ubrukte endepunkter og porter, (2) fjern unødvendige avhengigheter og npm-pakker, (3) bruk private API-er der det er mulig fremfor offentlige, (4) plasser admin-grensesnitt bak VPN, (5) deaktiver debug-modus i produksjon, (6) sett opp nettverksegmentering slik at kun nødvendig kommunikasjon tillates.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 13 · Vanskelig</div>
+      <div class="q-text">Et system logger alle brukerhendelser for etterforskning. Hvilken CIA-egenskap styrker det, og hvilken kan det svekke?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer"><strong>Styrker integritet og tilgjengelighet</strong> (etterforskning muliggjør gjenoppretting og ansvarliggjøring). <strong>Svekker konfidensialitet</strong>: logger inneholder personopplysninger, atferdsdata og potensielt sensitiv forretninsginformasjon. Hvis loggene selv ikke er beskyttet (tilgangskontroll, kryptering, sikker overføring), er de et attraktivt mål — og en kompromittert loggtjeneste kan gi angripere full innsikt i systemets tilstand.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 14 · Vanskelig</div>
+      <div class="q-text">Et selskap deaktiverer SSH-tilgang til prod for å redusere angrepsoverflaten, men operatørene klager på manglende driftsevne. Diskuter avveiingen.</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Å fjerne direkte SSH reduserer angrepsoverflaten betraktelig — SSH er en vanlig angrepsvektor (credential stuffing, key theft). Men operatørene trenger en alternativ kanal: (1) bastionhost med MFA og sesjonlogging, (2) privileged access workstation (PAW), eller (3) break-glass-mekanisme med etterfølgende audit. Målet er ikke å eliminere tilgang, men å gjøre den sporbar, autentisert og tidsbegrenset — ikke å tvinge operatørene til usikre workarounds.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 15 · Vanskelig</div>
+      <div class="q-text">Forklar hvordan «fail-open» vs. «fail-closed» påvirker safety og security ulikt.</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer"><strong>Fail-closed</strong> (nekter tilgang ved feil): maksimerer security, men kan true safety hvis kritiske systemer blokkeres. Eksempel: en brannmur som blokkerer all trafikk ved konfigurasjonsfeil hindrer et angrep, men stopper også en nødmelding. <strong>Fail-open</strong> (tillater tilgang ved feil): ivaretar tilgjengelighet og safety (nødutstyr fungerer), men åpner for uautorisert tilgang. Riktig valg avhenger av kontekst: et atomkraftverk og et blogg-CMS har motsatte krav.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 16 · Lett</div>
+      <div class="q-text">Hva er forskjellen på personvern og konfidensialitet?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer"><strong>Konfidensialitet</strong> handler om hvem som får lese data — typisk forretningssensitiv informasjon. <strong>Personvern</strong> handler om <em>hvilke persondata</em> som overhodet samles inn, hvorfor, hvordan de behandles, og hva som skjer med dem. Et system kan være perfekt konfidensielt og likevel grovt brudd på personvernet hvis det samler inn data det ikke trenger. GDPR regulerer personvern; tilgangskontroll regulerer konfidensialitet.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 17 · Middels</div>
+      <div class="q-text">Hva er forskjellen på integritet og ikke-benektelse?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer"><strong>Integritet</strong> beviser at meldingen ikke er endret (en hash er nok). <strong>Ikke-benektelse</strong> beviser i tillegg <em>hvem</em> som sendte den — og at vedkommende ikke kan nekte for det. Det krever asymmetrisk kryptografi: avsenderens private nøkkel signerer, alle med offentlig nøkkel kan verifisere. En MAC gir integritet og autentisitet for begge parter, men ingen ikke-benektelse — fordi begge har samme nøkkel.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 18 · Middels</div>
+      <div class="q-text">Hva er Cannikin-loven, og hvordan gjelder den i sikkerhet?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Cannikin-loven sier at en bøtte holder bare så mye vann som den korteste staven tillater. I sikkerhet: et system er aldri sterkere enn det svakeste leddet. Forsvareren må sikre alle punkter; angriperen trenger bare å finne ett. Det forklarer hvorfor MFA på 99 % av kontoer ikke beskytter — admin-kontoen som mangler MFA er der angrepet kommer fra.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 19 · Middels</div>
+      <div class="q-text">Hvorfor er Kerckhoffs' prinsipp («algoritmen kan være offentlig, kun nøkkelen må være hemmelig») fortsatt relevant?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Hemmeligheter lekker — gjennom reverse engineering, sluttede ansatte, dekompilering eller kildekode på avveie. Det eneste du kan rotere når en hemmelighet kompromitteres, er nøkkelen. Hvis sikkerheten avhenger av at algoritmen forblir hemmelig, må hele systemet bygges om når den lekker. Åpne, granskede algoritmer (AES, SHA-256, RSA) er derfor mer robuste enn proprietære «hemmelige» varianter.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 20 · Middels</div>
+      <div class="q-text">Et team står overfor et valg mellom to arkitekturer: én med få komponenter og lite funksjonalitet, én med mange smarte abstraksjoner. Hvilken er sikrere — og hvorfor?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Den enkle. Hver komponent er angrepsoverflate; hver abstraksjon er en mulig misforståelse. KISS-prinsippet («Keep It Simple») gjelder fordi kompleksitet er der bugs lever, og bugs er der angrepene begynner. Smarte abstraksjoner gir også flere overraskelser — utviklere som arver koden bruker dem feil. En enkel arkitektur er både lettere å verifisere, lettere å revidere, og mindre sannsynlig å gjemme sårbarheter.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 21 · Middels</div>
+      <div class="q-text">Du oppdager en CVE i en avhengighet du bruker. Hvilke fellesressurser bør du sjekke før du planlegger fiks?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">(1) <strong>NVD</strong> for full beskrivelse og CVSS-score. (2) <strong>EPSS</strong> for sannsynlighet for utnyttelse — en høy CVSS men lav EPSS er sjelden hastesak. (3) <strong>Leverandørens sikkerhetsadvarsel</strong> for fix-versjon og workaround. (4) <strong>OWASP / CWE</strong> for å forstå svakhetstypen og lignende mønstre i egen kodebase. (5) <strong>NSM/NCSC</strong> hvis sårbarheten er aktivt utnyttet i Norge eller mot din sektor. Sjelden gir én kilde nok kontekst alene.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 22 · Vanskelig</div>
+      <div class="q-text">Hvorfor mener Gary McGraw at «penetrate &amp; patch» er et antimønster, ikke en strategi?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">Penetrate &amp; patch lar angripere sette agendaen: man venter til noen finner sårbarheter, så lapper man. Problemene: (1) sårbarheten er typisk utnyttet før patch finnes, (2) patcher krever redeploy med kostnad og risiko, (3) mange brukere installerer aldri patchen, (4) underliggende designfeil består. McGraws alternativ — software security som byggepraksis — flytter arbeidet til design og implementasjon, der det er billigere og mer fullstendig. Ross Anderson: forsvareren er sjelden i undertall mot et sofistikert angrep, men ofte i undertall mot egen uoppmerksomhet.</div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <div class="q-label">Spørsmål 23 · Vanskelig</div>
+      <div class="q-text">EUs Cyber Resilience Act (CRA) trådte i kraft i januar 2025. Hva betyr den i praksis for et lite norsk selskap som selger en SaaS-tjeneste til EU-kunder?</div>
+      <div class="quiz-reveal"><button class="reveal-btn">Se svar</button>
+      <div class="answer">CRA krever (1) <strong>risikovurdering</strong> dokumentert for hver versjon, (2) <strong>Software Bill of Materials (SBOM)</strong> som lister alle avhengigheter, (3) <strong>samsvarserklæring (CE)</strong> for at produktet oppfyller cybersikkerhetskravene, (4) <strong>sårbarhetsrapportering</strong> til ENISA innen 24 timer ved aktiv utnyttelse. Web-sider og open source under visse vilkår er unntatt, men kommersielle SaaS-tjenester er omfattet. Praktisk: penetrate &amp; patch er ikke lenger lovlig forretningspraksis i EU-markedet.</div></div>
+    </div>
+
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="ornament">&#10043; &#10043; &#10043;</div>
+    <p>NTNU · TDT4237 · Vår 2026</p>
+  </div>
+</footer>
+
+<script src="../chat-widget.js"></script>
+<script src="../nav-search.js"></script>
+<script src="../quiz.js"></script>
+</body>
+</html>
